@@ -244,6 +244,8 @@ h1, h2, h3, strong {
 
 /* 主聚焦发光大卡 (复刻参考图中间紫红卡) */
 .today-hero-card {
+  position: relative;
+  overflow: hidden;
   padding: 18px 16px 14px;
   text-align: center;
 }
@@ -261,8 +263,8 @@ h1, h2, h3, strong {
 }
 
 .hero-body-mini {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -270,6 +272,41 @@ h1, h2, h3, strong {
   align-items: center;
   justify-content: center;
   padding: 4px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hero-body-mini.complete {
+  border-color: rgba(163, 230, 53, 0.72);
+  box-shadow: 0 0 14px rgba(163, 230, 53, 0.35);
+  animation: muscleCompleteFlash 0.45s ease-out;
+}
+
+.hero-muscle-shape {
+  transition: fill-opacity 0.25s ease, stroke-opacity 0.25s ease, filter 0.25s ease;
+}
+
+@keyframes muscleCompleteFlash {
+  0% { transform: scale(1); filter: brightness(1); }
+  45% { transform: scale(1.08); filter: brightness(1.45); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.collected-stamp {
+  position: absolute;
+  right: 16px;
+  bottom: 34px;
+  width: 72px;
+  height: 46px;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(-8deg) scale(1.12);
+  transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+}
+
+.collected-stamp.stamped {
+  opacity: 0.94;
+  transform: rotate(-8deg) scale(1);
 }
 
 .hero-dot-big {
@@ -354,17 +391,34 @@ h1, h2, h3, strong {
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
   font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.day-pill.trained .day-num {
-  border: 1px solid #f0abfc;
-  color: #f5d0fe;
+.day-pill.trained:not(.today) .day-num {
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  color: #d9f99d;
 }
 
 .day-pill.today .day-num {
-  background: #ffffff;
-  color: #09090b;
+  background: #a3e635;
+  color: #080a04;
   font-weight: 700;
+  box-shadow: 0 2px 10px rgba(163, 230, 53, 0.3);
+}
+
+.day-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a3e635;
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+}
+
+.day-pill.has-log .day-dot {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .dotted-ruler {
@@ -655,29 +709,159 @@ h1, h2, h3, strong {
 }
 
 .check-btn {
+  width: 38px;
   height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--muted);
-  font-size: 16px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.28);
+  padding: 0;
   cursor: pointer;
+  justify-self: end;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.check-btn.checked {
-  background: linear-gradient(135deg, #d946ef, #6366f1);
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(217, 70, 239, 0.35);
+.check-btn svg {
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+}
+
+.check-circle {
+  fill: rgba(255, 255, 255, 0.02);
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 1.7;
+  transition: fill 0.16s ease, stroke 0.16s ease, transform 0.16s ease;
+  transform-origin: center;
+}
+
+.check-tick {
+  fill: none;
+  stroke: #09090b;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.check-btn.checked .check-circle {
+  fill: #a3e635;
+  stroke: #a3e635;
+  filter: drop-shadow(0 2px 8px rgba(163, 230, 53, 0.38));
+}
+
+.check-btn.checked .check-tick {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+.check-btn.just-checked .check-circle {
+  animation: popCircle 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.check-btn.just-checked .check-tick {
+  animation: drawCheckTick 0.18s ease-out forwards;
+}
+
+@keyframes popCircle {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes drawCheckTick {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
 }
 
 .ex-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.inline-rest-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 999px;
+  background: rgba(163, 230, 53, 0.12);
+  border: 1px solid rgba(163, 230, 53, 0.34);
+}
+
+.inline-rest-pill.paused {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.inline-rest-ring-svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+}
+
+.inline-rest-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 2.2;
+}
+
+.inline-rest-progress {
+  fill: none;
+  stroke: #a3e635;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 43.98;
+  transition: stroke-dashoffset 0.25s linear;
+}
+
+.inline-rest-pill.paused .inline-rest-progress {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.inline-rest-time {
+  background: none;
+  border: none;
+  color: #a3e635;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0 2px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.inline-rest-pill.paused .inline-rest-time {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.inline-rest-stop {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
 }
 
 .imbalance-pill {
@@ -1172,7 +1356,60 @@ h1, h2, h3, strong {
 }
 
 .nav-item.active {
-  color: #f5d0fe;
+  color: #a3e635;
+}
+
+.nav-item.play-anim .ic-barbell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: navBarbellLift 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-item.play-anim .ic-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: navLineScan 0.2s ease-out both;
+}
+
+.nav-item.play-anim .ic-line-2 { animation-delay: 0.03s; }
+.nav-item.play-anim .ic-line-3 { animation-delay: 0.06s; }
+
+.nav-item.play-anim .ic-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: navCarbPulse 0.22s ease-out;
+}
+
+.nav-item.play-anim .ic-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: navStatGrow 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nav-item.play-anim .ic-bar-1 { animation-delay: 0s; }
+.nav-item.play-anim .ic-bar-2 { animation-delay: 0.04s; }
+.nav-item.play-anim .ic-bar-3 { animation-delay: 0.08s; }
+
+@keyframes navBarbellLift {
+  0% { transform: translateY(2px) scale(0.92); }
+  60% { transform: translateY(-2px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes navLineScan {
+  0% { transform: scaleX(0.35); opacity: 0.4; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes navCarbPulse {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes navStatGrow {
+  0% { transform: scaleY(0.12); opacity: 0.5; }
+  100% { transform: scaleY(1); opacity: 1; }
 }
 
 /* 历史列表 */
@@ -1652,6 +1889,24 @@ body.splash-active .app-shell {
   justify-content: center;
   transform-style: preserve-3d;
   will-change: transform;
+  touch-action: none;
+  cursor: grab;
+}
+
+.splash-gyro-hint {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%) translateZ(34px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(217, 70, 239, 0.24);
+  border: 1px solid rgba(240, 171, 252, 0.45);
+  color: #f5d0fe;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
 }
 
 .splash-ring {

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gym-log-v14';
+const CACHE_NAME = 'gym-log-v16';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=14',
-  './app.js?v=14',
+  './styles.css?v=16',
+  './app.js?v=16',
   './fizz-script.ttf',
   './trebuc.woff2',
   './trebuc-bold.woff2',

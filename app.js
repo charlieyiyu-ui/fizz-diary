@@ -205,6 +205,10 @@ let state = loadState();
 let currentTab = 'today'; // 'today' | 'routines' | 'carb' | 'stats'
 let restTimer = null;
 let restEndAt = 0;
+let restExId = '';
+let restTotalSec = 90;
+let restPaused = false;
+let restPausedRemain = 0;
 let sharedAudioCtx = null;
 let libFilterPart = '胸';
 let editingExIdx = -1;
@@ -314,14 +318,83 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
 }
 
+function formatMinSec(secondsLeft) {
+  const safe = Math.max(0, Math.floor(secondsLeft));
+  const m = Math.floor(safe / 60);
+  const s = String(safe % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function getRestRemainSec() {
+  if (restPaused) return Math.max(0, Math.ceil(restPausedRemain));
+  if (!restEndAt) return 0;
+  return Math.max(0, Math.ceil((restEndAt - Date.now()) / 1000));
+}
+
+function getInlineRestHtml(ex) {
+  const remain = getRestRemainSec();
+  const total = Math.max(1, restTotalSec || ex.restSec || 90);
+  const progress = Math.max(0, Math.min(1, remain / total));
+  const offset = (43.98 * (1 - progress)).toFixed(2);
+  return `
+    <div class="inline-rest-pill ${restPaused ? 'paused' : ''}" id="inlineRest_${escapeHtml(ex.id)}">
+      <svg class="inline-rest-ring-svg" viewBox="0 0 18 18" aria-hidden="true">
+        <circle class="inline-rest-track" cx="9" cy="9" r="7"/>
+        <circle class="inline-rest-progress" cx="9" cy="9" r="7" style="stroke-dashoffset:${offset}"/>
+      </svg>
+      <button class="inline-rest-time dot-num" data-action="togglePauseRest" title="${restPaused ? '继续计时' : '暂停计时'}">${formatMinSec(remain)}</button>
+      <button class="inline-rest-stop" data-action="stopInlineRest" title="结束休息">×</button>
+    </div>
+  `;
+}
+
+function restoreInlineFooterLeft(exId) {
+  if (!exId) return;
+  const split = getActiveSplit();
+  const ex = split && split.exercises.find((e) => e.id === exId);
+  const slot = document.querySelector(`.ex-footer-left[data-ex-id="${CSS.escape(exId)}"]`);
+  if (!slot || !ex) return;
+  slot.innerHTML = ex.unilateral
+    ? getImbalanceBadge(ex)
+    : `<span class="imbalance-pill">点组号切 热身/递减 · 休${ex.restSec || 60}s</span>`;
+}
+
+function updateInlineRestDom(remain) {
+  if (!restExId) return;
+  const pill = document.getElementById(`inlineRest_${restExId}`);
+  if (!pill) return;
+  pill.classList.toggle('paused', restPaused);
+  const timeBtn = pill.querySelector('.inline-rest-time');
+  const ring = pill.querySelector('.inline-rest-progress');
+  const total = Math.max(1, restTotalSec || 90);
+  const progress = Math.max(0, Math.min(1, remain / total));
+  if (timeBtn) {
+    timeBtn.textContent = formatMinSec(remain);
+    timeBtn.title = restPaused ? '继续计时' : '暂停计时';
+  }
+  if (ring) {
+    ring.style.strokeDashoffset = (43.98 * (1 - progress)).toFixed(2);
+  }
+}
+
 function stopRestTimer() {
+  const prevExId = restExId;
   clearInterval(restTimer);
   restTimer = null;
   restEndAt = 0;
+  restExId = '';
+  restPaused = false;
+  restPausedRemain = 0;
   document.getElementById('restBar').classList.add('hidden');
+  restoreInlineFooterLeft(prevExId);
 }
 
 function syncRestTimer() {
+  if (restPaused) {
+    updateRestDisplay(restPausedRemain);
+    updateInlineRestDom(restPausedRemain);
+    return;
+  }
   if (!restEndAt) return;
   const remain = Math.ceil((restEndAt - Date.now()) / 1000);
   if (remain <= 0) {
@@ -332,24 +405,57 @@ function syncRestTimer() {
     return;
   }
   updateRestDisplay(remain);
+  updateInlineRestDom(remain);
 }
 
-function startRestTimer(seconds) {
+function togglePauseRestTimer() {
+  if (!restExId) return;
+  if (restPaused) {
+    const sec = Math.max(1, restPausedRemain);
+    restPaused = false;
+    restEndAt = Date.now() + sec * 1000;
+    clearInterval(restTimer);
+    restTimer = setInterval(syncRestTimer, 250);
+    syncRestTimer();
+  } else {
+    restPausedRemain = Math.max(1, getRestRemainSec());
+    restPaused = true;
+    restEndAt = 0;
+    clearInterval(restTimer);
+    restTimer = null;
+    syncRestTimer();
+  }
+}
+
+function startRestTimer(seconds, exId = '') {
+  const prevExId = restExId;
   clearInterval(restTimer);
-  restEndAt = Date.now() + seconds * 1000;
+  if (prevExId && prevExId !== exId) {
+    restoreInlineFooterLeft(prevExId);
+  }
+  restTotalSec = Math.max(1, Number(seconds) || 90);
+  restExId = exId || '';
+  restPaused = false;
+  restPausedRemain = restTotalSec;
+  restEndAt = Date.now() + restTotalSec * 1000;
+  if (restExId) {
+    const slot = document.querySelector(`.ex-footer-left[data-ex-id="${CSS.escape(restExId)}"]`);
+    const ex = getActiveSplit().exercises.find((e) => e.id === restExId);
+    if (slot && ex) slot.innerHTML = getInlineRestHtml(ex);
+  }
   document.getElementById('restBar').classList.remove('hidden');
   syncRestTimer();
-  restTimer = setInterval(syncRestTimer, 500);
+  restTimer = setInterval(syncRestTimer, 250);
 }
 
 function updateRestDisplay(secondsLeft) {
-  const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const s = String(secondsLeft % 60).padStart(2, '0');
+  const m = String(Math.floor(Math.max(0, secondsLeft) / 60)).padStart(2, '0');
+  const s = String(Math.floor(Math.max(0, secondsLeft)) % 60).padStart(2, '0');
   document.getElementById('restTimeDisplay').textContent = `${m}:${s}`;
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && restEndAt) syncRestTimer();
+  if (!document.hidden && (restEndAt || restPaused)) syncRestTimer();
 });
 
 function getLastExerciseRecord(exName) {
@@ -393,28 +499,58 @@ function calcVolume(split) {
   return { totalSets, doneSets, volume: Math.round(volume) };
 }
 
-function renderBodyMapSvg(parts) {
+function renderBodyMapSvg(parts, ratio = 0, isComplete = false) {
   const has = (p) => parts.includes(p);
-  const c = (active) => (active ? '#f0abfc' : 'rgba(255,255,255,0.16)');
-  const chestCol = c(has('胸'));
-  const backCol = c(has('背'));
-  const shCol = c(has('肩中') || has('肩前') || has('肩后'));
-  const armCol = c(has('二头') || has('三头'));
-  const coreCol = c(has('核心'));
-  const legCol = c(has('腿'));
+  const clampedRatio = Math.max(0, Math.min(1, ratio));
+  const activeOpacity = clampedRatio <= 0 ? '0.05' : (0.16 + clampedRatio * 0.84).toFixed(2);
+  const activeStrokeOpacity = isComplete ? '1' : '0.9';
+  const mAttr = (active) =>
+    active
+      ? `class="hero-muscle-shape" data-target="1" fill="#a3e635" fill-opacity="${activeOpacity}" stroke="#a3e635" stroke-width="1.45" stroke-opacity="${activeStrokeOpacity}" stroke-linejoin="round"`
+      : `class="hero-muscle-shape" data-target="0" fill="rgba(255,255,255,0.08)" fill-opacity="1" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-linejoin="round"`;
+
+  const isBack = has('背');
+  const isChest = has('胸');
+  const isShoulder = has('肩中') || has('肩前') || has('肩后');
+  const isArm = has('二头') || has('三头');
+  const isCore = has('核心');
+  const isLeg = has('腿');
+
+  if (isBack && !isChest) {
+    return `
+      <svg viewBox="0 0 64 76" width="100%" height="100%" aria-hidden="true">
+        <circle cx="32" cy="9" r="5" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <!-- 上背斜方肌 / 菱形肌 -->
+        <path d="M24 16 L32 13 L40 16 L36 30 L32 34 L28 30 Z" ${mAttr(true)}/>
+        <!-- 左背阔肌 倒三角轮廓 -->
+        <path d="M12 22 C16 17 22 17 27 21 L30 36 L25 46 C19 40 14 31 12 22 Z" ${mAttr(true)}/>
+        <!-- 右背阔肌 倒三角轮廓 -->
+        <path d="M52 22 C48 17 42 17 37 21 L34 36 L39 46 C45 40 50 31 52 22 Z" ${mAttr(true)}/>
+        <!-- 手臂与下肢浅色参考轮廓 -->
+        <path d="M11 24 L7 42 L11 43 L16 30 Z" ${mAttr(isArm)}/>
+        <path d="M53 24 L57 42 L53 43 L48 30 Z" ${mAttr(isArm)}/>
+        <path d="M24 47 L40 47 L42 69 L35 69 L32 54 L29 69 L22 69 Z" ${mAttr(isLeg)}/>
+      </svg>
+    `;
+  }
 
   return `
-    <svg viewBox="0 0 80 96" width="100%" height="100%">
-      <circle cx="40" cy="11" r="6.5" fill="rgba(255,255,255,0.2)"/>
-      <rect x="35" y="17" width="10" height="5" rx="2" fill="${backCol}"/>
-      <circle cx="24" cy="26" r="5.5" fill="${shCol}"/>
-      <circle cx="56" cy="26" r="5.5" fill="${shCol}"/>
-      <rect x="28" y="22" width="24" height="14" rx="4" fill="${has('背') && !has('胸') ? backCol : chestCol}"/>
-      <rect x="30" y="37" width="20" height="15" rx="3" fill="${has('背') && !has('核心') ? backCol : coreCol}"/>
-      <rect x="17" y="31" width="7" height="22" rx="3.5" fill="${armCol}"/>
-      <rect x="56" y="31" width="7" height="22" rx="3.5" fill="${armCol}"/>
-      <rect x="29" y="54" width="9.5" height="36" rx="4" fill="${legCol}"/>
-      <rect x="41.5" y="54" width="9.5" height="36" rx="4" fill="${legCol}"/>
+    <svg viewBox="0 0 64 76" width="100%" height="100%" aria-hidden="true">
+      <circle cx="32" cy="9" r="5" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+      <!-- 肩部三角肌 -->
+      <path d="M15 20 C12 21 11 25 13 28 L18 26 L19 19 Z" ${mAttr(isShoulder)}/>
+      <path d="M49 20 C52 21 53 25 51 28 L46 26 L45 19 Z" ${mAttr(isShoulder)}/>
+      <!-- 胸肌左右块 -->
+      <path d="M20 19 L31 20 L31 31 L20 29 C19 25 19 22 20 19 Z" ${mAttr(isChest)}/>
+      <path d="M44 19 L33 20 L33 31 L44 29 C45 25 45 22 44 19 Z" ${mAttr(isChest)}/>
+      <!-- 核心腹肌 -->
+      <path d="M23 32 L41 32 L39 46 L25 46 Z" ${mAttr(isCore)}/>
+      <!-- 手臂 -->
+      <path d="M12 29 L17 28 L16 44 L10 43 Z" ${mAttr(isArm)}/>
+      <path d="M52 29 L47 28 L48 44 L54 43 Z" ${mAttr(isArm)}/>
+      <!-- 下肢腿部 -->
+      <path d="M24 48 L31 48 L30 70 L22 70 Z" ${mAttr(isLeg)}/>
+      <path d="M33 48 L40 48 L42 70 L34 70 Z" ${mAttr(isLeg)}/>
     </svg>
   `;
 }
@@ -428,29 +564,55 @@ function getTrainedDateKeys() {
   return set;
 }
 
+function hasTodayInProgressSets() {
+  return state.templates.some((t) =>
+    t.exercises.some((ex) => ex.sets.some((s) => s.done))
+  );
+}
+
 function renderWeekStrip() {
   const monday = getMondayDate();
+  const mondayKey = toLocalDateKey(monday);
   const todayKey = toLocalDateKey();
   const trainedKeys = getTrainedDateKeys();
+  const hasTodayDone = hasTodayInProgressSets();
   const wkNames = ['一', '二', '三', '四', '五', '六', '日'];
+  const stripEl = document.getElementById('weekStrip');
   let weekTrained = 0;
 
-  const html = Array.from({ length: 7 }, (_, i) => {
+  const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
     const key = toLocalDateKey(d);
     const isToday = key === todayKey;
     const isTrained = trainedKeys.has(key);
-    if (isTrained) weekTrained += 1;
-    return `
-      <div class="day-pill ${isToday ? 'today' : ''} ${isTrained ? 'trained' : ''}">
-        <span class="day-wk">${wkNames[i]}</span>
-        <span class="day-num">${d.getDate()}</span>
-        <span class="day-dot"></span>
-      </div>
-    `;
-  }).join('');
+    const hasLog = isTrained || (isToday && hasTodayDone);
+    if (hasLog) weekTrained += 1;
+    return { key, num: d.getDate(), wk: wkNames[i], isToday, isTrained, hasLog };
+  });
 
-  document.getElementById('weekStrip').innerHTML = html;
+  if (stripEl.dataset.weekStart !== mondayKey || stripEl.children.length !== 7) {
+    stripEl.dataset.weekStart = mondayKey;
+    stripEl.innerHTML = days
+      .map(
+        (day) => `
+        <div class="day-pill ${day.isToday ? 'today' : ''} ${day.isTrained ? 'trained' : ''} ${day.hasLog ? 'has-log' : ''}" data-day-key="${day.key}">
+          <span class="day-wk">${day.wk}</span>
+          <span class="day-num">${day.num}</span>
+          <span class="day-dot"></span>
+        </div>
+      `
+      )
+      .join('');
+  } else {
+    days.forEach((day, idx) => {
+      const pill = stripEl.children[idx];
+      if (!pill) return;
+      pill.classList.toggle('today', day.isToday);
+      pill.classList.toggle('trained', day.isTrained);
+      pill.classList.toggle('has-log', day.hasLog);
+    });
+  }
+
   document.getElementById('weekTrainedBadge').textContent = `已练 ${weekTrained} 天`;
 }
 
@@ -503,30 +665,75 @@ function renderSplitTabs() {
   });
 }
 
+function getCollectedStampSvg() {
+  const now = new Date();
+  const dateText = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  return `
+    <svg viewBox="0 0 84 52" width="100%" height="100%" aria-label="已收录">
+      <rect x="2" y="2" width="80" height="48" rx="7" fill="rgba(163,230,53,0.08)" stroke="#a3e635" stroke-width="1.5"/>
+      <rect x="5.5" y="5.5" width="73" height="41" rx="4.5" fill="none" stroke="#a3e635" stroke-width="0.9" stroke-opacity="0.8"/>
+      <text x="42" y="25" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="700" letter-spacing="2">已收录</text>
+      <text x="42" y="39" text-anchor="middle" fill="#d9f99d" font-size="9.5" letter-spacing="1.2">${dateText}</text>
+    </svg>
+  `;
+}
+
 function renderTodayHero(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
   const parts = Array.from(new Set(split.exercises.map((e) => e.bodyPart)));
-  document.getElementById('todayHeroCard').innerHTML = `
-    <div class="hero-top-bar">
-      <span class="hero-kicker">今日 · ${escapeHtml(split.name)}训练</span>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button class="mini-btn" id="btnOpenSplash" title="全屏3D视图">⤢ 全屏</button>
-        <div class="hero-body-mini">${renderBodyMapSvg(parts)}</div>
+  const ratio = totalSets > 0 ? doneSets / totalSets : 0;
+  const isComplete = totalSets > 0 && doneSets === totalSets;
+  const partsKey = parts.join(',');
+  const card = document.getElementById('todayHeroCard');
+
+  if (card.dataset.splitId !== split.id || !document.getElementById('heroDotBig')) {
+    card.dataset.splitId = split.id;
+    card.innerHTML = `
+      <div class="hero-top-bar">
+        <span class="hero-kicker">今日 · ${escapeHtml(split.name)}训练</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="mini-btn" id="btnOpenSplash" title="全屏3D视图">⤢ 全屏</button>
+          <div class="hero-body-mini" id="heroBodyMini" data-parts="${escapeHtml(partsKey)}">${renderBodyMapSvg(parts, ratio, isComplete)}</div>
+        </div>
       </div>
-    </div>
-    <div class="hero-dot-big dot-num">${doneSets}/${totalSets}</div>
-    <div class="hero-unit">Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg</div>
-    <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
-      <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-      <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-      <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-      <circle cx="75" cy="22" r="2" fill="#ffffff" opacity="0.85"/>
-      <circle cx="150" cy="20" r="2.2" fill="#ffffff"/>
-      <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
-    </svg>
-  `;
-  const openBtn = document.getElementById('btnOpenSplash');
-  if (openBtn) openBtn.addEventListener('click', openSplashView);
+      <div class="hero-dot-big dot-num" id="heroDotBig">${doneSets}/${totalSets}</div>
+      <div class="hero-unit" id="heroUnitText">Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg</div>
+      <div class="collected-stamp ${isComplete ? 'stamped' : ''}" id="todayCollectedStamp">${getCollectedStampSvg()}</div>
+      <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
+        <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+        <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+        <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+        <circle cx="75" cy="22" r="2" fill="#ffffff" opacity="0.85"/>
+        <circle cx="150" cy="20" r="2.2" fill="#ffffff"/>
+        <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
+      </svg>
+    `;
+    const openBtn = document.getElementById('btnOpenSplash');
+    if (openBtn) openBtn.addEventListener('click', openSplashView);
+    const bodyMini = document.getElementById('heroBodyMini');
+    if (bodyMini) bodyMini.classList.toggle('complete', isComplete);
+    return;
+  }
+
+  document.getElementById('heroDotBig').textContent = `${doneSets}/${totalSets}`;
+  document.getElementById('heroUnitText').textContent = `Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg`;
+  const bodyMini = document.getElementById('heroBodyMini');
+  if (bodyMini) {
+    if (bodyMini.dataset.parts !== partsKey) {
+      bodyMini.dataset.parts = partsKey;
+      bodyMini.innerHTML = renderBodyMapSvg(parts, ratio, isComplete);
+    } else {
+      const activeOpacity = ratio <= 0 ? '0.05' : (0.16 + Math.min(1, ratio) * 0.84).toFixed(2);
+      const strokeOpacity = isComplete ? '1' : '0.9';
+      bodyMini.querySelectorAll('.hero-muscle-shape[data-target="1"]').forEach((el) => {
+        el.setAttribute('fill-opacity', activeOpacity);
+        el.setAttribute('stroke-opacity', strokeOpacity);
+      });
+    }
+    bodyMini.classList.toggle('complete', isComplete);
+  }
+  const stamp = document.getElementById('todayCollectedStamp');
+  if (stamp) stamp.classList.toggle('stamped', isComplete);
 }
 
 function getImbalanceBadge(ex) {
@@ -581,6 +788,10 @@ function getBestExerciseRecord(exName) {
     });
   });
   return foundAny ? { bestWeight, bestWeightReps, bestVol } : null;
+}
+
+function getCheckBtnInnerSvg() {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="check-circle" cx="12" cy="12" r="9.5"/><path class="check-tick" d="M8.2 12.4 L10.9 15.1 L16.2 9.4"/></svg>`;
 }
 
 function renderExercises(split) {
@@ -639,7 +850,7 @@ function renderExercises(split) {
               <input class="set-input" type="number" step="0.5" inputmode="decimal" placeholder="kg" data-field="weight" value="${escapeHtml(s.weight)}" />
               <input class="set-input" type="number" inputmode="numeric" placeholder="右" data-field="repsR" value="${escapeHtml(s.repsR || '')}" />
               <input class="set-input" type="number" inputmode="numeric" placeholder="左" data-field="repsL" value="${escapeHtml(s.repsL || '')}" />
-              <button class="check-btn ${s.done ? 'checked' : ''}" data-action="toggleDone">✓</button>
+              <button class="check-btn ${s.done ? 'checked' : ''}" data-action="toggleDone" aria-label="完成该组">${getCheckBtnInnerSvg()}</button>
             </div>
           `;
         }
@@ -648,15 +859,19 @@ function renderExercises(split) {
             ${typeBtn}
             <input class="set-input" type="number" step="0.5" inputmode="decimal" placeholder="kg" data-field="weight" value="${escapeHtml(s.weight)}" />
             <input class="set-input" type="number" inputmode="numeric" placeholder="次数" data-field="reps" value="${escapeHtml(s.reps || '')}" />
-            <button class="check-btn ${s.done ? 'checked' : ''}" data-action="toggleDone">✓</button>
+            <button class="check-btn ${s.done ? 'checked' : ''}" data-action="toggleDone" aria-label="完成该组">${getCheckBtnInnerSvg()}</button>
           </div>
         `;
       })
       .join('');
 
+    const footerLeftHtml = restExId === ex.id && (restEndAt || restPaused)
+      ? getInlineRestHtml(ex)
+      : (ex.unilateral ? getImbalanceBadge(ex) : `<span class="imbalance-pill">点组号切 热身/递减 · 休${ex.restSec || 60}s</span>`);
+
     const footerHtml = `
       <div class="ex-footer">
-        ${ex.unilateral ? getImbalanceBadge(ex) : `<span class="imbalance-pill">点组号切 热身/递减 · 休${ex.restSec || 60}s</span>`}
+        <div class="ex-footer-left" data-ex-id="${escapeHtml(ex.id)}">${footerLeftHtml}</div>
         <div class="set-row-btns">
           <button class="mini-btn" data-action="removeSet">- 减组</button>
           <button class="mini-btn" data-action="addSet">+ 加组</button>
@@ -673,8 +888,8 @@ function renderExercises(split) {
         ex.sets[sIdx][field] = e.target.value;
         saveState();
         renderTodayHero(split);
-        if (ex.unilateral) {
-          const pill = card.querySelector('.ex-footer .imbalance-pill');
+        if (ex.unilateral && restExId !== ex.id) {
+          const pill = card.querySelector('.ex-footer-left .imbalance-pill');
           if (pill) pill.outerHTML = getImbalanceBadge(ex);
         }
       });
@@ -686,17 +901,35 @@ function renderExercises(split) {
       const action = btn.dataset.action;
 
       if (action === 'toggleDone') {
-        const sIdx = Number(btn.closest('.set-row').dataset.sidx);
+        const row = btn.closest('.set-row');
+        const sIdx = Number(row.dataset.sidx);
         const setObj = ex.sets[sIdx];
         setObj.done = !setObj.done;
         if (setObj.done && setObj.weight && ex.sets[sIdx + 1] && !ex.sets[sIdx + 1].weight) {
           ex.sets[sIdx + 1].weight = setObj.weight;
+          const nextRow = card.querySelector(`.set-row[data-sidx="${sIdx + 1}"] input[data-field="weight"]`);
+          if (nextRow) nextRow.value = setObj.weight;
         }
         saveState();
-        render();
+
+        row.classList.toggle('done', setObj.done);
+        btn.classList.toggle('checked', setObj.done);
+        if (setObj.done) {
+          btn.classList.remove('just-checked');
+          void btn.offsetWidth;
+          btn.classList.add('just-checked');
+          setTimeout(() => btn.classList.remove('just-checked'), 240);
+        } else {
+          btn.classList.remove('just-checked');
+        }
+
+        renderWeekStrip();
+        renderTodayHero(split);
+        renderSplashData();
+
         if (setObj.done) {
           unlockAudio();
-          startRestTimer(ex.restSec || 60);
+          startRestTimer(ex.restSec || 60, ex.id);
           // 检测是否打破历史最佳 PR
           if (bestRec && setObj.type !== 'warmup') {
             const w = parseFloat(setObj.weight) || 0;
@@ -708,6 +941,10 @@ function renderExercises(split) {
             }
           }
         }
+      } else if (action === 'togglePauseRest') {
+        togglePauseRestTimer();
+      } else if (action === 'stopInlineRest') {
+        stopRestTimer();
       } else if (action === 'editEx') {
         openEditExerciseModal(exIdx);
       } else if (action === 'cycleType') {
@@ -1497,15 +1734,30 @@ function render() {
 
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
-    currentTab = btn.dataset.tab;
+    const nextTab = btn.dataset.tab;
+    const isSwitching = nextTab !== currentTab;
+    currentTab = nextTab;
     render();
+    if (isSwitching) {
+      document.querySelectorAll('.nav-item').forEach((n) => n.classList.remove('play-anim'));
+      void btn.offsetWidth;
+      btn.classList.add('play-anim');
+      clearTimeout(btn._animTimer);
+      btn._animTimer = setTimeout(() => btn.classList.remove('play-anim'), 280);
+    }
   });
 });
 
 document.querySelectorAll('.rest-chip[data-delta]').forEach((btn) => {
   btn.addEventListener('click', () => {
+    const delta = Number(btn.dataset.delta);
+    if (restPaused) {
+      restPausedRemain = Math.max(5, restPausedRemain + delta);
+      syncRestTimer();
+      return;
+    }
     if (!restEndAt) return;
-    restEndAt = Math.max(Date.now() + 5000, restEndAt + Number(btn.dataset.delta) * 1000);
+    restEndAt = Math.max(Date.now() + 5000, restEndAt + delta * 1000);
     syncRestTimer();
   });
 });
@@ -2041,7 +2293,11 @@ let tiltTargetX = 0;
 let tiltTargetY = 0;
 let tiltCurX = 0;
 let tiltCurY = 0;
+let shakeScale = 1;
 let gyroActive = false;
+let accelActive = false;
+let baseGamma = null;
+let baseBeta = null;
 let splashRafId = null;
 
 function buildSplashCharacterSvg(parts, nx, ny) {
@@ -2164,22 +2420,23 @@ function startSplashAnimLoop() {
     const goalX = Math.abs(tiltTargetX) > 0.01 ? tiltTargetX : idleX;
     const goalY = Math.abs(tiltTargetY) > 0.01 ? tiltTargetY : idleY;
 
-    tiltCurX += (goalX - tiltCurX) * 0.12;
-    tiltCurY += (goalY - tiltCurY) * 0.12;
+    tiltCurX += (goalX - tiltCurX) * 0.16;
+    tiltCurY += (goalY - tiltCurY) * 0.16;
+    shakeScale += (1 - shakeScale) * 0.12;
 
     const wrap = document.getElementById('splash3dWrap');
     const amb = document.querySelector('.splash-ambient');
     const figBox = document.getElementById('splashFigureBox');
 
     if (wrap) {
-      wrap.style.transform = `rotateY(${(tiltCurX * 16).toFixed(2)}deg) rotateX(${(-tiltCurY * 12).toFixed(2)}deg)`;
+      wrap.style.transform = `scale(${shakeScale.toFixed(3)}) rotateY(${(tiltCurX * 26).toFixed(2)}deg) rotateX(${(-tiltCurY * 18).toFixed(2)}deg)`;
     }
     if (amb) {
-      amb.style.transform = `translate3d(${(-tiltCurX * 18).toFixed(1)}px, ${(-tiltCurY * 14).toFixed(1)}px, 0)`;
+      amb.style.transform = `translate3d(${(-tiltCurX * 26).toFixed(1)}px, ${(-tiltCurY * 18).toFixed(1)}px, 0)`;
     }
     if (figBox) {
       const parts = Array.from(new Set(getActiveSplit().exercises.map((e) => e.bodyPart)));
-      figBox.innerHTML = buildSplashCharacterSvg(parts, tiltCurX, tiltCurY);
+      figBox.innerHTML = buildSplashCharacterSvg(parts, tiltCurX * 1.25, tiltCurY * 1.2);
     }
     splashRafId = requestAnimationFrame(frame);
   }
@@ -2209,56 +2466,127 @@ function closeSplashView() {
   }, 520);
 }
 
+function markSensorLive(labelText) {
+  const btn = document.getElementById('btnSplashGyro');
+  const hint = document.getElementById('splashGyroHint');
+  if (btn) btn.textContent = labelText;
+  if (hint) hint.textContent = '✦ 倾斜或摇晃手机即可 3D 互动';
+}
+
 function handleDeviceOrientation(e) {
   if (e.gamma === null || e.beta === null) return;
-  gyroActive = true;
-  tiltTargetX = Math.max(-1, Math.min(1, e.gamma / 30));
-  tiltTargetY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+  if (!gyroActive) {
+    gyroActive = true;
+    baseGamma = e.gamma;
+    baseBeta = e.beta;
+    markSensorLive('● 陀螺仪运行中');
+  }
+  const dg = e.gamma - baseGamma;
+  const db = e.beta - baseBeta;
+  // 18° 即拉满 ±1 视角，手腕微动就有明显转向
+  tiltTargetX = Math.max(-1, Math.min(1, dg / 18));
+  tiltTargetY = Math.max(-1, Math.min(1, db / 18));
+}
+
+function handleDeviceMotion(e) {
+  const acc = e.acceleration;
+  if (acc && (acc.x !== null || acc.y !== null)) {
+    const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    // 摇晃手机时给一个弹性脉冲与横向偏移
+    if (mag > 4.5) {
+      shakeScale = Math.min(1.14, 1 + (mag - 4) * 0.015);
+      if (!gyroActive) {
+        tiltTargetX = Math.max(-1, Math.min(1, (acc.x || 0) / 8));
+        tiltTargetY = Math.max(-1, Math.min(1, (acc.y || 0) / 8));
+      }
+    }
+  }
+  // 如果设备没有陀螺仪 gamma/beta，用重力加速度兜底实现倾斜 3D
+  if (!gyroActive && e.accelerationIncludingGravity) {
+    const ag = e.accelerationIncludingGravity;
+    if (ag.x !== null && ag.y !== null) {
+      if (!accelActive) {
+        accelActive = true;
+        markSensorLive('● 重力感应运行中');
+      }
+      tiltTargetX = Math.max(-1, Math.min(1, -(ag.x || 0) / 5));
+      tiltTargetY = Math.max(-1, Math.min(1, ((ag.y || 0) + 5) / 5));
+    }
+  }
+}
+
+async function activateMobileSensors(fromClick = false) {
+  const btn = document.getElementById('btnSplashGyro');
+  if (!window.isSecureContext) {
+    if (fromClick) showToast('传感器需要 HTTPS 网址才能开启，请用 github.io 打开');
+    return;
+  }
+
+  let granted = true;
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    if (!fromClick) return; // iOS 必须由点击触发
+    try {
+      const p1 = await DeviceOrientationEvent.requestPermission();
+      granted = p1 === 'granted';
+    } catch (e) {
+      granted = false;
+    }
+  }
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    if (fromClick) {
+      try {
+        await DeviceMotionEvent.requestPermission();
+      } catch (e) {}
+    }
+  }
+
+  if (granted) {
+    baseGamma = null;
+    baseBeta = null;
+    window.addEventListener('deviceorientation', handleDeviceOrientation);
+    window.addEventListener('devicemotion', handleDeviceMotion);
+    if (btn && fromClick) btn.textContent = '✦ 已授权 · 摇晃试试';
+    if (fromClick) showToast('已开启 3D 体感！倾斜或摇晃手机试试');
+  } else if (fromClick) {
+    showToast('未获传感器权限，可用手指划动人物 3D 旋转');
+  }
 }
 
 const splashEl = document.getElementById('splashView');
+const splashWrapEl = document.getElementById('splash3dWrap');
 if (splashEl) {
   splashEl.addEventListener('pointermove', (e) => {
-    if (gyroActive && e.pointerType === 'touch') return;
+    if ((gyroActive || accelActive) && e.pointerType === 'touch') return;
     const r = splashEl.getBoundingClientRect();
     tiltTargetX = ((e.clientX - r.left) / r.width - 0.5) * 2;
     tiltTargetY = ((e.clientY - r.top) / r.height - 0.5) * 2;
   });
   splashEl.addEventListener('pointerleave', () => {
-    if (!gyroActive) {
+    if (!gyroActive && !accelActive) {
       tiltTargetX = 0;
       tiltTargetY = 0;
     }
   });
 }
 
-document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashView);
-
-document.getElementById('btnSplashGyro')?.addEventListener('click', async () => {
-  const btn = document.getElementById('btnSplashGyro');
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    try {
-      const perm = await DeviceOrientationEvent.requestPermission();
-      if (perm === 'granted') {
-        window.addEventListener('deviceorientation', handleDeviceOrientation);
-        if (btn) btn.textContent = '✦ 陀螺仪已开启';
-        showToast('已开启手机 3D 体感，倾斜手机试试！');
-      } else {
-        showToast('未授权传感器，可用手指划动预览 3D');
-      }
-    } catch (err) {
-      showToast('传感器请求失败，可用手指划动预览');
+if (splashWrapEl) {
+  splashWrapEl.addEventListener('click', () => {
+    if (!gyroActive && !accelActive) activateMobileSensors(true);
+    else {
+      // 再次点击人物区域可重新校准当前握持角度为中心
+      baseGamma = null;
+      baseBeta = null;
+      showToast('已重新校准握持角度');
     }
-  } else if ('DeviceOrientationEvent' in window) {
-    window.addEventListener('deviceorientation', handleDeviceOrientation);
-    if (btn) btn.textContent = '✦ 体感已开启';
-    showToast('移动鼠标或倾斜手机即可触发 3D 形变');
-  }
-});
+  });
+}
 
-// 安卓或支持免授权的设备默认挂上监听
+document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashView);
+document.getElementById('btnSplashGyro')?.addEventListener('click', () => activateMobileSensors(true));
+
+// 安卓等免授权设备自动挂载陀螺仪与加速度计监听
 if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-  window.addEventListener('deviceorientation', handleDeviceOrientation);
+  activateMobileSensors(false);
 }
 
 render();
