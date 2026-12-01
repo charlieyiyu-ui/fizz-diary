@@ -67,6 +67,24 @@ html, body {
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.4px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.brand-script {
+  font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", "Lucida Handwriting", cursive;
+  font-size: 22px;
+  font-weight: 600;
+  margin-right: 5px;
+  letter-spacing: 0.2px;
+}
+
+.brand-caps {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
 }
 
 .brand-sub {

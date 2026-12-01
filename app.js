@@ -1710,48 +1710,6 @@ document.getElementById('btnAddSplit').addEventListener('click', () => {
   showToast(`已新增训练日「${name}」`);
 });
 
-// 备份弹窗
-const modalBackup = document.getElementById('modalBackup');
-document.getElementById('btnBackup').addEventListener('click', () => modalBackup.classList.remove('hidden'));
-document.getElementById('btnCloseBackupModal').addEventListener('click', () => modalBackup.classList.add('hidden'));
-
-document.getElementById('btnExportJson').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `opengym-log-${toLocalDateKey()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-document.getElementById('btnCopyJson').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(JSON.stringify(state));
-    showToast('已复制备份数据');
-  } catch (e) {
-    showToast('复制失败，请用导出文件');
-  }
-});
-
-document.getElementById('btnImportJson').addEventListener('click', () => {
-  const raw = document.getElementById('importJsonText').value.trim();
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed.templates) throw new Error('invalid');
-    state = parsed;
-    if (!state.carbPlan) state.carbPlan = defaultCarbPlan(70, 'cut');
-    saveState();
-    modalBackup.classList.add('hidden');
-    document.getElementById('importJsonText').value = '';
-    render();
-    showToast('数据已恢复');
-  } catch (e) {
-    showToast('JSON 格式有误，请检查');
-  }
-});
-
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
@@ -1815,12 +1773,12 @@ function updateCloudUI(status = cloudStatusState) {
     }
   }
 
-  const box = document.getElementById('cloudStatusBox');
   const authSec = document.getElementById('cloudAuthSection');
   const loggedSec = document.getElementById('cloudLoggedSection');
+  const acctLine = document.getElementById('cloudAccountLine');
   const details = document.getElementById('cloudConfigDetails');
   const divider = document.getElementById('cloudConfigDivider');
-  if (!box) return;
+  if (!authSec) return;
 
   const hasBakedConfig = !!(DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY);
   if (details) details.classList.toggle('hidden', hasBakedConfig);
@@ -1830,17 +1788,12 @@ function updateCloudUI(status = cloudStatusState) {
   document.getElementById('cfgSbKey').value = cloudCfg.anonKey || '';
   if (!isCloudConfigured() && details) details.open = true;
 
-  if (!isCloudConfigured()) {
-    box.innerHTML = '尚未配置 Supabase 连接。请先展开下方「连接设置」填入你的 Project URL 和 Anon Key。';
-    authSec.classList.remove('hidden');
-    loggedSec.classList.add('hidden');
-  } else if (!isCloudLoggedIn()) {
-    box.innerHTML = '已连接 Supabase。请登录或注册账号，之后所有手机登录同一账号即自动同步。';
+  if (!isCloudLoggedIn()) {
     authSec.classList.remove('hidden');
     loggedSec.classList.add('hidden');
   } else {
     const syncTime = cloudCfg.lastSyncAt ? new Date(cloudCfg.lastSyncAt).toLocaleTimeString('zh-CN', { hour12: false }) : '尚未同步';
-    box.innerHTML = `<div><strong>已登录：</strong>${escapeHtml(cloudCfg.email)}</div><div><strong>最近云同步：</strong>${syncTime}</div>`;
+    if (acctLine) acctLine.textContent = `当前账号：${cloudCfg.email} · 最近同步：${syncTime}`;
     authSec.classList.add('hidden');
     loggedSec.classList.remove('hidden');
   }
