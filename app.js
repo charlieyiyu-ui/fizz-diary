@@ -1,4 +1,8 @@
 const STORAGE_KEY = 'iron_log_state_v2';
+const CLOUD_CFG_KEY = 'fizz_supabase_cfg_v1';
+// 填好你的 Supabase Project URL 和 Anon Key 后可写死在这里，新手机直接登录即可
+const DEFAULT_SUPABASE_URL = 'https://nvzpqkahfqtffvzzzeyk.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_9pd2V-o-puoFWYP3PVwVBw_uTuBtH2q';
 
 const BODY_PARTS = ['胸', '背', '肩中', '肩前', '肩后', '二头', '三头', '腿', '核心'];
 
@@ -71,29 +75,30 @@ const DEFAULT_TEMPLATES = [
     id: 'chest',
     name: '胸',
     exercises: [
-      { id: 'ex_c1', name: '平板卧推', bodyPart: '胸', targetReps: '8-12', restSec: 120, unilateral: false, note: '第1组可标热身，核心收紧', sets: makeSets(4, false, 'warmup') },
+      { id: 'ex_c1', name: '平板卧推', bodyPart: '胸', targetReps: '8-12', restSec: 120, unilateral: false, note: '第1组可标热身，沉肩核心收紧', sets: makeSets(4, false, 'warmup') },
       { id: 'ex_c2', name: '史密斯上斜卧推', bodyPart: '胸', targetReps: '8-12', restSec: 90, unilateral: false, note: '强化上胸饱满度', sets: makeSets(4, false) },
-      { id: 'ex_c3', name: '器械下斜推胸', bodyPart: '胸', targetReps: '10-12', restSec: 90, unilateral: false, note: '控制离心下放', sets: makeSets(3, false) },
-      { id: 'ex_c4', name: '双杠臂屈伸', bodyPart: '胸', targetReps: '8-12', restSec: 90, unilateral: false, note: '前倾下胸；也可替换成蝴蝶机夹胸', sets: makeSets(3, false) }
-    ]
-  },
-  {
-    id: 'shoulder',
-    name: '肩',
-    exercises: [
-      { id: 'ex_s1', name: '蝴蝶机反向飞鸟', bodyPart: '肩后', targetReps: '15-20', restSec: 50, unilateral: false, note: '热身激活不力竭，留 2-3 次余力', sets: makeSets(3, false, 'warmup') },
-      { id: 'ex_s2', name: '绳索单臂侧平举', bodyPart: '肩中', targetReps: '12-15', restSec: 60, unilateral: true, note: '滑轮手腕高 · 右手先做 · 左手同次数', sets: makeSets(4, true) },
-      { id: 'ex_s3', name: '哑铃侧平举 / 飞鸟', bodyPart: '肩中', targetReps: '15-20', restSec: 60, unilateral: false, note: '沉肩肘外推，末组可点编号切递减组', sets: makeSets(4, false) },
-      { id: 'ex_s4', name: '史密斯推肩', bodyPart: '肩前', targetReps: '8-12', restSec: 90, unilateral: false, note: '盯住右手发力速度，右手推不动就停', sets: makeSets(3, false) },
-      { id: 'ex_s5', name: '下胸反手绳索拉', bodyPart: '肩后', targetReps: '12-15', restSec: 60, unilateral: true, note: '后束+中后交界 · 画弧线不屈肘 · 右手先做', sets: makeSets(3, true) }
+      { id: 'ex_c3', name: '器械推胸 / 下斜', bodyPart: '胸', targetReps: '10-12', restSec: 90, unilateral: false, note: '控制离心下放', sets: makeSets(3, false) },
+      { id: 'ex_c4', name: '蝴蝶机夹胸', bodyPart: '胸', targetReps: '12-15', restSec: 60, unilateral: false, note: '顶峰挤压停顿 1 秒', sets: makeSets(3, false) }
     ]
   },
   {
     id: 'back',
     name: '背',
     exercises: [
-      { id: 'ex_b1', name: '高位下拉（待明天拍器械确认）', bodyPart: '背', targetReps: '10-12', restSec: 90, unilateral: false, note: '明天拍完背器械照片可随时修改', sets: makeSets(4, false) },
-      { id: 'ex_b2', name: '坐姿划船（待明天拍器械确认）', bodyPart: '背', targetReps: '10-12', restSec: 90, unilateral: false, note: '可点下方「+ 添加动作」从动作库替换', sets: makeSets(4, false) }
+      { id: 'ex_b1', name: '高位下拉', bodyPart: '背', targetReps: '10-12', restSec: 90, unilateral: false, note: '先沉肩再拉肘，不耸肩', sets: makeSets(4, false, 'warmup') },
+      { id: 'ex_b2', name: '坐姿器械划船', bodyPart: '背', targetReps: '10-12', restSec: 90, unilateral: false, note: '感受中背部收紧，不借腰力', sets: makeSets(4, false) },
+      { id: 'ex_b3', name: '单臂哑铃划船', bodyPart: '背', targetReps: '10-12', restSec: 60, unilateral: true, note: '向髋部斜后拉，弱侧先做', sets: makeSets(3, true) },
+      { id: 'ex_b4', name: '直臂下压', bodyPart: '背', targetReps: '12-15', restSec: 60, unilateral: false, note: '大臂微屈锁死，背阔肌孤立收尾', sets: makeSets(3, false) }
+    ]
+  },
+  {
+    id: 'shoulder',
+    name: '肩',
+    exercises: [
+      { id: 'ex_s1', name: '蝴蝶机反向飞鸟', bodyPart: '肩后', targetReps: '15-20', restSec: 50, unilateral: false, note: '激活后束与稳定肩关节，不力竭', sets: makeSets(3, false, 'warmup') },
+      { id: 'ex_s2', name: '绳索单臂侧平举', bodyPart: '肩中', targetReps: '12-15', restSec: 60, unilateral: true, note: '滑轮手腕高，向斜前方 20° 抬起', sets: makeSets(4, true) },
+      { id: 'ex_s3', name: '哑铃侧平举 / 飞鸟', bodyPart: '肩中', targetReps: '15-20', restSec: 60, unilateral: false, note: '沉肩肘外推，末组可切递减组', sets: makeSets(4, false) },
+      { id: 'ex_s4', name: '史密斯推肩', bodyPart: '肩前', targetReps: '8-12', restSec: 90, unilateral: false, note: '控制下放，顶端不锁死肘关节', sets: makeSets(3, false) }
     ]
   },
   {
@@ -102,10 +107,10 @@ const DEFAULT_TEMPLATES = [
     exercises: [
       { id: 'ex_al1', name: '倒蹬腿举 / 深蹲', bodyPart: '腿', targetReps: '8-12', restSec: 120, unilateral: false, note: '先练腿再练手臂，留足体力', sets: makeSets(4, false, 'warmup') },
       { id: 'ex_al2', name: '坐姿腿屈伸 / 弯举', bodyPart: '腿', targetReps: '12-15', restSec: 75, unilateral: false, note: '控制顶点收缩', sets: makeSets(3, false) },
-      { id: 'ex_al3', name: '绳索过顶臂屈伸', bodyPart: '三头', targetReps: '10-15', restSec: 60, unilateral: false, note: '弯后伸直练三头长头', sets: makeSets(3, false) },
+      { id: 'ex_al3', name: '绳索过顶臂屈伸', bodyPart: '三头', targetReps: '10-15', restSec: 60, unilateral: false, note: '大臂固定，充分拉伸三头长头', sets: makeSets(3, false) },
       { id: 'ex_al4', name: '直杆绳索下压', bodyPart: '三头', targetReps: '12-15', restSec: 60, unilateral: false, note: '大臂夹紧两侧，只动前臂', sets: makeSets(3, false) },
-      { id: 'ex_al5', name: '杠铃弯举', bodyPart: '二头', targetReps: '8-12', restSec: 90, unilateral: false, note: '总重含 20kg 杆（如左右各 5kg 填 30）', sets: makeSets(3, false) },
-      { id: 'ex_al6', name: '哑铃锤式弯举', bodyPart: '二头', targetReps: '10-15', restSec: 60, unilateral: true, note: '右手先做，增强手臂正面厚度', sets: makeSets(3, true) }
+      { id: 'ex_al5', name: '杠铃弯举', bodyPart: '二头', targetReps: '8-12', restSec: 90, unilateral: false, note: '标准杆 20kg + 配重片填总重', sets: makeSets(3, false) },
+      { id: 'ex_al6', name: '哑铃锤式弯举', bodyPart: '二头', targetReps: '10-15', restSec: 60, unilateral: true, note: '弱侧先做，增强手臂厚度', sets: makeSets(3, true) }
     ]
   }
 ];
@@ -152,36 +157,48 @@ function defaultCarbPlan(weight = 70, goal = 'cut') {
   };
 }
 
+function normalizeState(parsed) {
+  if (!Array.isArray(parsed.bodyWeights)) parsed.bodyWeights = [];
+  if (!Array.isArray(parsed.measurements)) parsed.measurements = [];
+  if (!Array.isArray(parsed.history)) parsed.history = [];
+  if (parsed.goalWeight === undefined) parsed.goalWeight = '';
+  if (!parsed.carbPlan) {
+    const latestW = parsed.bodyWeights.length > 0 ? parsed.bodyWeights[parsed.bodyWeights.length - 1].weight : 70;
+    parsed.carbPlan = defaultCarbPlan(latestW, 'cut');
+  }
+  if (parsed.carbPlan.autoBySplit === undefined) parsed.carbPlan.autoBySplit = true;
+  if (!parsed.updatedAt) parsed.updatedAt = 0;
+  if (parsed.ownerUserId === undefined) parsed.ownerUserId = '';
+  return parsed;
+}
+
+function makeFreshState(ownerUserId = '') {
+  return {
+    activeSplitId: 'chest',
+    templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+    history: [],
+    bodyWeights: [],
+    measurements: [],
+    goalWeight: '',
+    updatedAt: 0,
+    ownerUserId,
+    carbPlan: defaultCarbPlan(70, 'cut')
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.templates) && parsed.templates.length > 0) {
-        if (!Array.isArray(parsed.bodyWeights)) parsed.bodyWeights = [];
-        if (!Array.isArray(parsed.measurements)) parsed.measurements = [];
-        if (!Array.isArray(parsed.history)) parsed.history = [];
-        if (parsed.goalWeight === undefined) parsed.goalWeight = '';
-        if (!parsed.carbPlan) {
-          const latestW = parsed.bodyWeights.length > 0 ? parsed.bodyWeights[parsed.bodyWeights.length - 1].weight : 70;
-          parsed.carbPlan = defaultCarbPlan(latestW, 'cut');
-        }
-        if (parsed.carbPlan.autoBySplit === undefined) parsed.carbPlan.autoBySplit = true;
-        return parsed;
+        return normalizeState(parsed);
       }
     }
   } catch (e) {
     console.error(e);
   }
-  return {
-    activeSplitId: 'shoulder',
-    templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
-    history: [],
-    bodyWeights: [],
-    measurements: [],
-    goalWeight: '',
-    carbPlan: defaultCarbPlan(70, 'cut')
-  };
+  return makeFreshState('');
 }
 
 let state = loadState();
@@ -192,8 +209,10 @@ let sharedAudioCtx = null;
 let libFilterPart = '胸';
 let editingExIdx = -1;
 
-function saveState() {
+function saveState(skipCloud = false) {
+  if (!skipCloud) state.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!skipCloud) scheduleCloudPush();
 }
 
 function getActiveSplit() {
@@ -1737,4 +1756,313 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+// ==========================================
+// Supabase 云端数据库同步模块
+// ==========================================
+function loadCloudCfg() {
+  try {
+    const raw = localStorage.getItem(CLOUD_CFG_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      url: (parsed.url || DEFAULT_SUPABASE_URL || '').replace(/\/+$/, ''),
+      anonKey: parsed.anonKey || DEFAULT_SUPABASE_ANON_KEY || '',
+      accessToken: parsed.accessToken || '',
+      refreshToken: parsed.refreshToken || '',
+      expiresAt: parsed.expiresAt || 0,
+      userId: parsed.userId || '',
+      email: parsed.email || '',
+      lastSyncAt: parsed.lastSyncAt || ''
+    };
+  } catch (e) {
+    return { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY, accessToken: '', refreshToken: '', expiresAt: 0, userId: '', email: '', lastSyncAt: '' };
+  }
+}
+
+let cloudCfg = loadCloudCfg();
+let cloudSyncTimer = null;
+let cloudStatusState = 'idle'; // 'idle' | 'syncing' | 'synced' | 'error'
+
+function saveCloudCfg() {
+  localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+}
+
+function isCloudConfigured() {
+  return !!(cloudCfg.url && cloudCfg.anonKey);
+}
+
+function isCloudLoggedIn() {
+  return !!(isCloudConfigured() && cloudCfg.accessToken && cloudCfg.userId);
+}
+
+function updateCloudUI(status = cloudStatusState) {
+  cloudStatusState = status;
+  const pill = document.getElementById('btnCloud');
+  if (pill) {
+    pill.classList.remove('synced', 'syncing', 'error');
+    if (!isCloudConfigured()) {
+      pill.textContent = '☁ 未配置';
+    } else if (!isCloudLoggedIn()) {
+      pill.textContent = '☁ 未登录';
+    } else if (status === 'syncing') {
+      pill.textContent = '☁ 同步中';
+      pill.classList.add('syncing');
+    } else if (status === 'error') {
+      pill.textContent = '☁ 待同步';
+      pill.classList.add('error');
+    } else {
+      pill.textContent = '☁ 已同步';
+      pill.classList.add('synced');
+    }
+  }
+
+  const box = document.getElementById('cloudStatusBox');
+  const authSec = document.getElementById('cloudAuthSection');
+  const loggedSec = document.getElementById('cloudLoggedSection');
+  const details = document.getElementById('cloudConfigDetails');
+  const divider = document.getElementById('cloudConfigDivider');
+  if (!box) return;
+
+  const hasBakedConfig = !!(DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY);
+  if (details) details.classList.toggle('hidden', hasBakedConfig);
+  if (divider) divider.classList.toggle('hidden', hasBakedConfig);
+
+  document.getElementById('cfgSbUrl').value = cloudCfg.url || '';
+  document.getElementById('cfgSbKey').value = cloudCfg.anonKey || '';
+  if (!isCloudConfigured() && details) details.open = true;
+
+  if (!isCloudConfigured()) {
+    box.innerHTML = '尚未配置 Supabase 连接。请先展开下方「连接设置」填入你的 Project URL 和 Anon Key。';
+    authSec.classList.remove('hidden');
+    loggedSec.classList.add('hidden');
+  } else if (!isCloudLoggedIn()) {
+    box.innerHTML = '已连接 Supabase。请登录或注册账号，之后所有手机登录同一账号即自动同步。';
+    authSec.classList.remove('hidden');
+    loggedSec.classList.add('hidden');
+  } else {
+    const syncTime = cloudCfg.lastSyncAt ? new Date(cloudCfg.lastSyncAt).toLocaleTimeString('zh-CN', { hour12: false }) : '尚未同步';
+    box.innerHTML = `<div><strong>已登录：</strong>${escapeHtml(cloudCfg.email)}</div><div><strong>最近云同步：</strong>${syncTime}</div>`;
+    authSec.classList.add('hidden');
+    loggedSec.classList.remove('hidden');
+  }
+}
+
+async function sbFetch(path, options = {}, useAuth = false) {
+  const headers = {
+    apikey: cloudCfg.anonKey,
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+  if (useAuth) {
+    headers.Authorization = `Bearer ${cloudCfg.accessToken}`;
+  }
+  const res = await fetch(`${cloudCfg.url}${path}`, { ...options, headers });
+  const text = await res.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!res.ok) {
+    const msg = (json && (json.error_description || json.msg || json.message)) || `HTTP ${res.status}`;
+    throw new Error(msg);
+  }
+  return json;
+}
+
+async function ensureValidToken() {
+  if (!isCloudLoggedIn()) return false;
+  if (Date.now() < (cloudCfg.expiresAt || 0) - 60000) return true;
+  if (!cloudCfg.refreshToken) return false;
+  try {
+    const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: cloudCfg.refreshToken })
+    });
+    cloudCfg.accessToken = data.access_token;
+    cloudCfg.refreshToken = data.refresh_token || cloudCfg.refreshToken;
+    cloudCfg.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+    saveCloudCfg();
+    return true;
+  } catch (e) {
+    cloudCfg.accessToken = '';
+    cloudCfg.refreshToken = '';
+    saveCloudCfg();
+    updateCloudUI('error');
+    return false;
+  }
+}
+
+async function pushCloudState() {
+  if (!(await ensureValidToken())) return false;
+  updateCloudUI('syncing');
+  try {
+    await sbFetch(
+      '/rest/v1/diary_state?on_conflict=user_id',
+      {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          user_id: cloudCfg.userId,
+          data: state,
+          updated_at: new Date().toISOString()
+        })
+      },
+      true
+    );
+    cloudCfg.lastSyncAt = Date.now();
+    saveCloudCfg();
+    updateCloudUI('synced');
+    return true;
+  } catch (e) {
+    updateCloudUI('error');
+    return false;
+  }
+}
+
+async function syncWithCloud(mode = 'auto') {
+  // mode: 'auto' | 'forcePull' | 'forcePush'
+  if (!(await ensureValidToken())) return;
+  if (mode === 'forcePush') {
+    const ok = await pushCloudState();
+    if (ok) showToast('已上传本地数据到云端');
+    return;
+  }
+  updateCloudUI('syncing');
+  try {
+    const rows = await sbFetch(
+      `/rest/v1/diary_state?user_id=eq.${encodeURIComponent(cloudCfg.userId)}&select=data,updated_at`,
+      { method: 'GET' },
+      true
+    );
+    const remoteRow = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (remoteRow && remoteRow.data && Array.isArray(remoteRow.data.templates)) {
+      const remoteTs = remoteRow.data.updatedAt || new Date(remoteRow.updated_at).getTime() || 0;
+      const localTs = state.updatedAt || 0;
+      if (mode === 'forcePull' || remoteTs > localTs) {
+        state = normalizeState(remoteRow.data);
+        saveState(true);
+        render();
+        cloudCfg.lastSyncAt = Date.now();
+        saveCloudCfg();
+        updateCloudUI('synced');
+        if (mode === 'forcePull') showToast('已从云端拉取最新记录');
+        return;
+      }
+      if (localTs > remoteTs) {
+        await pushCloudState();
+        return;
+      }
+      cloudCfg.lastSyncAt = Date.now();
+      saveCloudCfg();
+      updateCloudUI('synced');
+    } else {
+      await pushCloudState();
+    }
+  } catch (e) {
+    updateCloudUI('error');
+    if (mode !== 'auto') showToast(`同步失败: ${e.message}`);
+  }
+}
+
+function scheduleCloudPush() {
+  if (!isCloudLoggedIn()) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    if (navigator.onLine) pushCloudState();
+    else updateCloudUI('error');
+  }, 1500);
+}
+
+const modalCloud = document.getElementById('modalCloud');
+document.getElementById('btnCloud').addEventListener('click', () => {
+  updateCloudUI();
+  modalCloud.classList.remove('hidden');
+});
+document.getElementById('btnCloseCloudModal').addEventListener('click', () => modalCloud.classList.add('hidden'));
+
+document.getElementById('btnSaveSbConfig').addEventListener('click', () => {
+  const url = document.getElementById('cfgSbUrl').value.trim().replace(/\/+$/, '');
+  const key = document.getElementById('cfgSbKey').value.trim();
+  if (!url || !key) {
+    showToast('请填完整 Project URL 和 Anon Key');
+    return;
+  }
+  cloudCfg.url = url;
+  cloudCfg.anonKey = key;
+  saveCloudCfg();
+  updateCloudUI();
+  showToast('Supabase 连接已保存');
+});
+
+async function handleCloudAuth(isSignup) {
+  if (!isCloudConfigured()) {
+    showToast('请先填写下方的 Supabase 连接配置');
+    return;
+  }
+  const email = document.getElementById('cloudEmail').value.trim();
+  const password = document.getElementById('cloudPassword').value;
+  if (!email || password.length < 6) {
+    showToast('请填写邮箱和至少 6 位密码');
+    return;
+  }
+  try {
+    const endpoint = isSignup ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+    const data = await sbFetch(endpoint, {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    if (!data.access_token) {
+      showToast('注册成功！请先去邮箱点确认链接再登录');
+      return;
+    }
+    cloudCfg.accessToken = data.access_token;
+    cloudCfg.refreshToken = data.refresh_token || '';
+    cloudCfg.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+    cloudCfg.userId = data.user?.id || '';
+    cloudCfg.email = data.user?.email || email;
+    saveCloudCfg();
+    // 若切换成新账号，清空上一位用户的本地缓存以免串数据
+    if (state.ownerUserId && state.ownerUserId !== cloudCfg.userId) {
+      state = makeFreshState(cloudCfg.userId);
+      saveState(true);
+      render();
+    } else {
+      state.ownerUserId = cloudCfg.userId;
+    }
+    document.getElementById('cloudPassword').value = '';
+    updateCloudUI('syncing');
+    await syncWithCloud('auto');
+    showToast('登录并同步成功！');
+  } catch (e) {
+    showToast(`失败: ${e.message}`);
+  }
+}
+
+document.getElementById('btnCloudLogin').addEventListener('click', () => handleCloudAuth(false));
+document.getElementById('btnCloudSignup').addEventListener('click', () => handleCloudAuth(true));
+document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
+  await syncWithCloud('auto');
+  if (cloudStatusState === 'synced') showToast('双向同步完成 ✓');
+});
+document.getElementById('btnCloudPushForce').addEventListener('click', () => syncWithCloud('forcePush'));
+document.getElementById('btnCloudPullForce').addEventListener('click', () => {
+  if (confirm('确定用云端数据覆盖当前手机上的记录吗？')) syncWithCloud('forcePull');
+});
+document.getElementById('btnCloudLogout').addEventListener('click', () => {
+  cloudCfg.accessToken = '';
+  cloudCfg.refreshToken = '';
+  cloudCfg.userId = '';
+  cloudCfg.expiresAt = 0;
+  saveCloudCfg();
+  state = makeFreshState('');
+  saveState(true);
+  render();
+  updateCloudUI();
+  showToast('已退出登录并重置为默认模板');
+});
+
+window.addEventListener('online', () => { if (isCloudLoggedIn()) syncWithCloud('auto'); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isCloudLoggedIn()) syncWithCloud('auto');
+});
+
 render();
+updateCloudUI();
+if (isCloudLoggedIn() && navigator.onLine) syncWithCloud('auto');

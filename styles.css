@@ -64,7 +64,7 @@ html, body {
 }
 
 .brand-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.4px;
 }
@@ -81,15 +81,38 @@ html, body {
   margin-top: 2px;
 }
 
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .icon-pill-btn {
   background: var(--card);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 7px 14px;
+  padding: 6px 11px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.cloud-pill.synced {
+  border-color: rgba(163, 230, 53, 0.45);
+  color: var(--lime);
+  background: var(--lime-soft);
+}
+
+.cloud-pill.syncing {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--blue);
+}
+
+.cloud-pill.error {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: var(--amber);
 }
 
 /* 通用 openGym 卡片 */
@@ -1183,6 +1206,7 @@ html, body {
 }
 
 .form-group input[type="text"],
+.form-group input[type="password"],
 .form-group input[type="number"],
 .form-group select,
 .form-group textarea {

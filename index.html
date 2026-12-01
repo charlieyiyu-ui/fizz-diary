@@ -10,7 +10,7 @@
   <title>Fizz's mysterious diary</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -20,9 +20,10 @@
         <div class="brand-title">Fizz's <span class="lime">mysterious diary</span></div>
         <div class="app-subtitle" id="todayLabel">2026年12月1日 · 星期二</div>
       </div>
-      <button class="icon-pill-btn" id="btnBackup" title="备份与导入">
-        <span>备份</span>
-      </button>
+      <div class="top-actions">
+        <button class="icon-pill-btn cloud-pill" id="btnCloud" title="云端数据库同步">☁ 未登录</button>
+        <button class="icon-pill-btn" id="btnBackup" title="备份与导入">备份</button>
+      </div>
     </header>
 
     <!-- Tab 1: 今日训练 -->
@@ -307,6 +308,57 @@
     </div>
   </div>
 
+  <!-- 云同步弹窗 (Supabase) -->
+  <div class="modal-backdrop hidden" id="modalCloud">
+    <div class="modal-sheet tall-sheet">
+      <div class="modal-header">
+        <h3>☁ Supabase 云端同步</h3>
+        <button class="close-btn" id="btnCloseCloudModal">✕</button>
+      </div>
+      <div id="cloudStatusBox" class="food-guide-box"></div>
+
+      <!-- 未登录：账号登录/注册 -->
+      <div id="cloudAuthSection">
+        <div class="form-group">
+          <label>邮箱</label>
+          <input type="text" inputmode="email" id="cloudEmail" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label>密码 (至少 6 位)</label>
+          <input type="password" id="cloudPassword" placeholder="请输入密码" />
+        </div>
+        <div class="order-row">
+          <button class="btn-lime" id="btnCloudLogin">登录同步</button>
+          <button class="btn-outline" id="btnCloudSignup">注册新账号</button>
+        </div>
+      </div>
+
+      <!-- 已登录：同步操作 -->
+      <div id="cloudLoggedSection" class="hidden">
+        <div class="backup-actions">
+          <button class="btn-lime full-width" id="btnCloudSyncNow">立即双向同步</button>
+          <button class="btn-outline full-width" id="btnCloudPushForce">上传本地数据覆盖云端</button>
+          <button class="btn-outline full-width" id="btnCloudPullForce">从云端拉取覆盖本地</button>
+          <button class="btn-outline full-width" id="btnCloudLogout" style="color:#f87171;">退出登录</button>
+        </div>
+      </div>
+
+      <div id="cloudConfigDivider" class="divider"></div>
+      <details id="cloudConfigDetails">
+        <summary class="muted small-text" style="cursor:pointer;margin-bottom:8px;">开发者连接设置（填一次写入代码后将自动隐藏）</summary>
+        <div class="form-group">
+          <label>Project URL</label>
+          <input type="text" id="cfgSbUrl" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div class="form-group">
+          <label>Anon / Publishable Key</label>
+          <input type="text" id="cfgSbKey" placeholder="eyJ..." />
+        </div>
+        <button class="btn-outline full-width" id="btnSaveSbConfig">保存连接配置</button>
+      </details>
+    </div>
+  </div>
+
   <!-- 备份弹窗 -->
   <div class="modal-backdrop hidden" id="modalBackup">
     <div class="modal-sheet">
@@ -330,6 +382,6 @@
   <!-- Toast 提示 -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>
