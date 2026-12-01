@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "FizzScript";
+  src: url("./fizz-script.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #000000;
   --card: #121316;
@@ -74,17 +82,18 @@ html, body {
 }
 
 .brand-script {
-  font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", "Lucida Handwriting", cursive;
-  font-size: 22px;
-  font-weight: 600;
-  margin-right: 5px;
-  letter-spacing: 0.2px;
+  font-family: "FizzScript", "456-CAI978", cursive;
+  font-size: 27px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  margin-right: 6px;
 }
 
 .brand-caps {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
 }
 
 .brand-sub {
