@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fizz's Diary" />
+  <meta name="theme-color" content="#000000" />
+  <title>Fizz's mysterious diary</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="brand-wrap">
+        <div class="brand-title">Fizz's <span class="lime">mysterious diary</span></div>
+        <div class="app-subtitle" id="todayLabel">2026年12月1日 · 星期二</div>
+      </div>
+      <button class="icon-pill-btn" id="btnBackup" title="备份与导入">
+        <span>备份</span>
+      </button>
+    </header>
+
+    <!-- Tab 1: 今日训练 -->
+    <main id="viewToday" class="main-content">
+      <!-- 本周 7 天打卡横条 -->
+      <section class="og-card week-card">
+        <div class="card-top-row">
+          <span class="card-kicker">本周训练</span>
+          <span class="card-meta" id="weekTrainedBadge">已练 0 天</span>
+        </div>
+        <div class="week-strip" id="weekStrip"></div>
+      </section>
+
+      <!-- 今日碳循环快捷状态条 -->
+      <section class="og-card carb-banner" id="todayCarbBanner"></section>
+
+      <!-- 今日分化选择 + 概览 -->
+      <section class="split-bar">
+        <div class="split-tabs" id="splitTabs"></div>
+        <button class="split-manage-btn" id="btnManageSplits" title="管理训练日">⚙</button>
+      </section>
+
+      <section class="og-card today-hero-card" id="todayHeroCard"></section>
+
+      <!-- 动作列表 -->
+      <section class="exercise-list" id="exerciseList"></section>
+
+      <div class="add-exercise-row">
+        <button class="btn-outline full-width" id="btnAddExercise">+ 添加动作到当前训练日</button>
+      </div>
+
+      <!-- 体重记录 & 保存本次训练 -->
+      <section class="og-card bw-card" id="bodyWeightCard"></section>
+
+      <div class="finish-row">
+        <button class="btn-lime full-width" id="btnSaveSession">完成并保存今日训练</button>
+      </div>
+    </main>
+
+    <!-- Tab 2: 计划 (Routines + 肌群分布图) -->
+    <main id="viewRoutines" class="main-content hidden">
+      <div class="section-header">
+        <div>
+          <h2>训练计划与肌群</h2>
+          <div class="muted small-text">点开任意训练日即可直接开练</div>
+        </div>
+        <button class="mini-lime-btn" id="btnManageSplits2">+ 管理</button>
+      </div>
+      <div class="routine-grid" id="routineList"></div>
+    </main>
+
+    <!-- Tab 3: 碳循环计划 -->
+    <main id="viewCarb" class="main-content hidden">
+      <div class="section-header">
+        <div>
+          <h2>碳循环饮食计划</h2>
+          <div class="muted small-text">高碳冲大重量 · 中碳稳态 · 低碳控脂休息</div>
+        </div>
+      </div>
+
+      <!-- 今日碳循环执行卡 -->
+      <section class="og-card" id="carbTodayCard"></section>
+
+      <!-- 本周 7 天碳循环排班表 -->
+      <section class="og-card" id="carbScheduleCard"></section>
+
+      <!-- 自动计算 & 自定义宏量营养素 -->
+      <section class="og-card" id="carbConfigCard"></section>
+    </main>
+
+    <!-- Tab 4: 统计与历史 -->
+    <main id="viewStats" class="main-content hidden">
+      <div class="section-header">
+        <h2>进度与统计</h2>
+        <span class="muted small-text" id="historyCount">0 次记录</span>
+      </div>
+
+      <!-- 核心四宫格统计 -->
+      <section class="stats-grid" id="statsGrid"></section>
+
+      <!-- 体重记录器与变化趋势 -->
+      <section class="og-card" id="statsWeightCard"></section>
+
+      <!-- 身体围度记录（肩 / 腰 / 臂） -->
+      <section class="og-card" id="statsMeasureCard"></section>
+
+      <!-- GitHub 风格训练热力图 -->
+      <section class="og-card heatmap-card">
+        <div class="card-top-row">
+          <span class="card-kicker">训练热力图 (近12周)</span>
+          <span class="card-meta" id="heatmapTotalLabel">0 次</span>
+        </div>
+        <div class="heatmap-wrap" id="activityHeatmap"></div>
+      </section>
+
+      <!-- 本周各部位有效组数 -->
+      <section class="og-card">
+        <div class="card-top-row">
+          <span class="card-kicker">本周各部位有效组数</span>
+          <span class="card-meta">不含热身组</span>
+        </div>
+        <div class="bodypart-bars" id="weeklyPartBars"></div>
+      </section>
+
+      <!-- 历史训练列表 -->
+      <div class="section-header" style="margin-top:18px;">
+        <h2>历史记录</h2>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </main>
+
+    <!-- 底部组间休息倒计时浮条 -->
+    <div class="rest-bar hidden" id="restBar">
+      <div class="rest-info">
+        <span class="rest-label">组间休息</span>
+        <span class="rest-time" id="restTimeDisplay">01:00</span>
+      </div>
+      <div class="rest-controls">
+        <button class="rest-chip" data-delta="-15">-15s</button>
+        <button class="rest-chip" data-delta="15">+15s</button>
+        <button class="rest-chip lime-chip" id="btnStopRest">跳过</button>
+      </div>
+    </div>
+
+    <!-- iOS 底部原生风格 4 栏 Tab Bar -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 10v4M21 10v4M7 7v10M17 7v10M7 12h10"/></svg>
+        <span>今日</span>
+      </button>
+      <button class="nav-item" data-tab="routines">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        <span>计划</span>
+      </button>
+      <button class="nav-item" data-tab="carb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4-4 4 4"/><path d="M5 14a7 7 0 0 0 14 0c0-3-2-5-7-8-5 3-7 5-7 8z"/></svg>
+        <span>碳循环</span>
+      </button>
+      <button class="nav-item" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19V11"/></svg>
+        <span>统计</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 添加动作弹窗 -->
+  <div class="modal-backdrop hidden" id="modalAddExercise">
+    <div class="modal-sheet tall-sheet">
+      <div class="modal-header">
+        <h3>添加动作</h3>
+        <button class="close-btn" id="btnCloseAddModal">✕</button>
+      </div>
+
+      <div class="lib-section">
+        <div class="lib-label">从常见动作库快选（点一下填入）</div>
+        <div class="part-filter" id="libPartFilter"></div>
+        <div class="lib-chips" id="libChips"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>动作名称</label>
+          <input type="text" id="newExName" placeholder="例如：蝴蝶机夹胸" />
+        </div>
+        <div class="form-group">
+          <label>目标部位</label>
+          <select id="newExPart">
+            <option value="胸">胸</option>
+            <option value="背">背</option>
+            <option value="肩中">肩中</option>
+            <option value="肩前">肩前</option>
+            <option value="肩后">肩后</option>
+            <option value="二头">二头</option>
+            <option value="三头">三头</option>
+            <option value="腿">腿</option>
+            <option value="核心">核心</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>目标组数</label>
+          <input type="number" id="newExSets" inputmode="numeric" value="4" min="1" max="12" />
+        </div>
+        <div class="form-group">
+          <label>目标次数</label>
+          <input type="text" id="newExTargetReps" value="10-12" placeholder="10-12" />
+        </div>
+        <div class="form-group">
+          <label>休息(秒)</label>
+          <input type="number" id="newExRest" inputmode="numeric" value="60" min="15" step="15" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="newExUnilateral" />
+          <span>单边动作（分开记录 右手 / 左手 次数）</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label>动作备注（可选）</label>
+        <input type="text" id="newExNote" placeholder="例如：沉肩控制下放" />
+      </div>
+      <button class="btn-lime full-width" id="btnConfirmAddExercise">确认添加</button>
+    </div>
+  </div>
+
+  <!-- 编辑已有动作弹窗 -->
+  <div class="modal-backdrop hidden" id="modalEditExercise">
+    <div class="modal-sheet tall-sheet">
+      <div class="modal-header">
+        <h3>编辑动作与顺序</h3>
+        <button class="close-btn" id="btnCloseEditModal">✕</button>
+      </div>
+      <div class="order-row">
+        <button class="btn-outline" id="btnMoveExUp">↑ 上移一位</button>
+        <button class="btn-outline" id="btnMoveExDown">↓ 下移一位</button>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>动作名称</label>
+          <input type="text" id="editExName" />
+        </div>
+        <div class="form-group">
+          <label>目标部位</label>
+          <select id="editExPart">
+            <option value="胸">胸</option>
+            <option value="背">背</option>
+            <option value="肩中">肩中</option>
+            <option value="肩前">肩前</option>
+            <option value="肩后">肩后</option>
+            <option value="二头">二头</option>
+            <option value="三头">三头</option>
+            <option value="腿">腿</option>
+            <option value="核心">核心</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-2" style="grid-template-columns:1fr 1fr;">
+        <div class="form-group">
+          <label>目标次数</label>
+          <input type="text" id="editExTargetReps" />
+        </div>
+        <div class="form-group">
+          <label>休息(秒)</label>
+          <input type="number" id="editExRest" inputmode="numeric" min="15" step="15" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="editExUnilateral" />
+          <span>单边动作（分开记录 右手 / 左手 次数）</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label>动作备注</label>
+        <input type="text" id="editExNote" />
+      </div>
+      <button class="btn-lime full-width" id="btnSaveEditExercise">保存修改</button>
+    </div>
+  </div>
+
+  <!-- 管理分化日弹窗 -->
+  <div class="modal-backdrop hidden" id="modalSplits">
+    <div class="modal-sheet tall-sheet">
+      <div class="modal-header">
+        <h3>管理训练日分化</h3>
+        <button class="close-btn" id="btnCloseSplitsModal">✕</button>
+      </div>
+      <div id="splitManageList" class="split-manage-list"></div>
+      <div class="divider"></div>
+      <div class="form-group">
+        <label>新建训练日名称</label>
+        <div class="inline-add-row">
+          <input type="text" id="newSplitName" placeholder="例如：腿日 / 核心有氧" />
+          <button class="btn-lime" id="btnAddSplit" style="white-space:nowrap;padding:10px 16px;">添加</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 备份弹窗 -->
+  <div class="modal-backdrop hidden" id="modalBackup">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>数据备份与恢复</h3>
+        <button class="close-btn" id="btnCloseBackupModal">✕</button>
+      </div>
+      <p class="muted small-text">所有记录均保存在手机本地。换手机或清理 Safari 缓存前，建议复制或导出备份。</p>
+      <div class="backup-actions">
+        <button class="btn-outline full-width" id="btnExportJson">下载 JSON 备份文件</button>
+        <button class="btn-outline full-width" id="btnCopyJson">复制备份数据到剪贴板</button>
+      </div>
+      <div class="form-group" style="margin-top: 14px;">
+        <label>导入备份数据（粘贴 JSON）</label>
+        <textarea id="importJsonText" rows="4" placeholder="在此粘贴之前导出的 JSON 数据..."></textarea>
+      </div>
+      <button class="btn-lime full-width" id="btnImportJson">覆盖恢复数据</button>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./app.js?v=8"></script>
+</body>
+</html>
