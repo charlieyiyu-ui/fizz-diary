@@ -10,7 +10,7 @@
   <title>Fizz's MYSTERIOUS DIARY</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -27,25 +27,27 @@
 
     <!-- Tab 1: 今日训练 -->
     <main id="viewToday" class="main-content">
-      <!-- 本周 7 天打卡横条 -->
-      <section class="og-card week-card">
-        <div class="card-top-row">
-          <span class="card-kicker">本周训练</span>
-          <span class="card-meta" id="weekTrainedBadge">已练 0 天</span>
+      <!-- 主发光聚焦卡 (参考图居中紫红发光大卡) -->
+      <section class="og-card aura-magenta today-hero-card" id="todayHeroCard"></section>
+
+      <!-- Bento 双列卡：左侧本周打卡 + 右侧今日碳循环开关 -->
+      <section class="bento-row">
+        <div class="og-card aura-obsidian week-bento-card">
+          <div class="bento-top">
+            <span class="card-kicker">本周训练</span>
+            <span class="bento-sub" id="weekTrainedBadge">0 天</span>
+          </div>
+          <div class="week-strip" id="weekStrip"></div>
+          <div class="dotted-ruler"></div>
         </div>
-        <div class="week-strip" id="weekStrip"></div>
+        <div class="og-card aura-blue carb-bento-card" id="todayCarbBanner"></div>
       </section>
 
-      <!-- 今日碳循环快捷状态条 -->
-      <section class="og-card carb-banner" id="todayCarbBanner"></section>
-
-      <!-- 今日分化选择 + 概览 -->
+      <!-- 今日分化选择 -->
       <section class="split-bar">
         <div class="split-tabs" id="splitTabs"></div>
         <button class="split-manage-btn" id="btnManageSplits" title="管理训练日">⚙</button>
       </section>
-
-      <section class="og-card today-hero-card" id="todayHeroCard"></section>
 
       <!-- 动作列表 -->
       <section class="exercise-list" id="exerciseList"></section>
@@ -55,7 +57,7 @@
       </div>
 
       <!-- 体重记录 & 保存本次训练 -->
-      <section class="og-card bw-card" id="bodyWeightCard"></section>
+      <section class="og-card aura-ember bw-card" id="bodyWeightCard"></section>
 
       <div class="finish-row">
         <button class="btn-lime full-width" id="btnSaveSession">完成并保存今日训练</button>
@@ -84,13 +86,13 @@
       </div>
 
       <!-- 今日碳循环执行卡 -->
-      <section class="og-card" id="carbTodayCard"></section>
+      <section class="og-card aura-magenta" id="carbTodayCard"></section>
 
       <!-- 本周 7 天碳循环排班表 -->
-      <section class="og-card" id="carbScheduleCard"></section>
+      <section class="og-card aura-obsidian" id="carbScheduleCard"></section>
 
       <!-- 自动计算 & 自定义宏量营养素 -->
-      <section class="og-card" id="carbConfigCard"></section>
+      <section class="og-card aura-blue" id="carbConfigCard"></section>
     </main>
 
     <!-- Tab 4: 统计与历史 -->
@@ -104,10 +106,10 @@
       <section class="stats-grid" id="statsGrid"></section>
 
       <!-- 体重记录器与变化趋势 -->
-      <section class="og-card" id="statsWeightCard"></section>
+      <section class="og-card aura-ember" id="statsWeightCard"></section>
 
       <!-- 身体围度记录（肩 / 腰 / 臂） -->
-      <section class="og-card" id="statsMeasureCard"></section>
+      <section class="og-card aura-blue" id="statsMeasureCard"></section>
 
       <!-- GitHub 风格训练热力图 -->
       <section class="og-card heatmap-card">
@@ -138,7 +140,7 @@
     <div class="rest-bar hidden" id="restBar">
       <div class="rest-info">
         <span class="rest-label">组间休息</span>
-        <span class="rest-time" id="restTimeDisplay">01:00</span>
+        <span class="rest-time dot-num" id="restTimeDisplay">01:00</span>
       </div>
       <div class="rest-controls">
         <button class="rest-chip" data-delta="-15">-15s</button>
@@ -361,6 +363,6 @@
   <!-- Toast 提示 -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./app.js?v=12"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>

@@ -395,7 +395,7 @@ function calcVolume(split) {
 
 function renderBodyMapSvg(parts) {
   const has = (p) => parts.includes(p);
-  const c = (active) => (active ? '#a3e635' : '#2e3138');
+  const c = (active) => (active ? '#f0abfc' : 'rgba(255,255,255,0.16)');
   const chestCol = c(has('胸'));
   const backCol = c(has('背'));
   const shCol = c(has('肩中') || has('肩前') || has('肩后'));
@@ -405,7 +405,7 @@ function renderBodyMapSvg(parts) {
 
   return `
     <svg viewBox="0 0 80 96" width="100%" height="100%">
-      <circle cx="40" cy="11" r="6.5" fill="#2e3138"/>
+      <circle cx="40" cy="11" r="6.5" fill="rgba(255,255,255,0.2)"/>
       <rect x="35" y="17" width="10" height="5" rx="2" fill="${backCol}"/>
       <circle cx="24" cy="26" r="5.5" fill="${shCol}"/>
       <circle cx="56" cy="26" r="5.5" fill="${shCol}"/>
@@ -463,11 +463,14 @@ function renderTodayCarbBanner() {
 
   const banner = document.getElementById('todayCarbBanner');
   banner.innerHTML = `
-    <div class="carb-banner-left">
-      <span class="carb-tag ${level}">${meta.label}</span>
-      <span class="carb-banner-macros">碳 <strong>${m.c}g</strong> · 蛋 <strong>${m.p}g</strong> · 脂 <strong>${m.f}g</strong></span>
+    <div class="carb-bento-top">
+      <span class="card-kicker">${meta.label}</span>
+      <button class="ios-switch ${done ? 'on' : ''}" id="btnQuickCarbDone" aria-label="饮食打卡"></button>
     </div>
-    <button class="carb-check-pill ${done ? 'done' : ''}" id="btnQuickCarbDone">${done ? '✓ 已达标' : '饮食打卡'}</button>
+    <div>
+      <div class="carb-bento-val dot-num">${m.c}<span style="font-size:14px;margin-left:2px;">g</span></div>
+      <div class="carb-bento-meta">蛋 ${m.p}g · 脂 ${m.f}g · ${done ? '✓ 已达标' : '点切碳水'}</div>
+    </div>
   `;
 
   banner.onclick = (e) => {
@@ -504,15 +507,20 @@ function renderTodayHero(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
   const parts = Array.from(new Set(split.exercises.map((e) => e.bodyPart)));
   document.getElementById('todayHeroCard').innerHTML = `
-    <div class="hero-left">
-      <div class="hero-title">今日 · ${escapeHtml(split.name)}训练</div>
-      <div class="hero-metrics">
-        <span class="hero-metric">动作 <strong>${split.exercises.length}</strong></span>
-        <span class="hero-metric">进度 <strong>${doneSets}/${totalSets}</strong></span>
-        <span class="hero-metric">容量 <strong>${volume}</strong> kg</span>
-      </div>
+    <div class="hero-top-bar">
+      <span class="hero-kicker">今日 · ${escapeHtml(split.name)}训练</span>
+      <div class="hero-body-mini">${renderBodyMapSvg(parts)}</div>
     </div>
-    <div class="hero-body-mini">${renderBodyMapSvg(parts)}</div>
+    <div class="hero-dot-big dot-num">${doneSets}/${totalSets}</div>
+    <div class="hero-unit">Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg</div>
+    <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
+      <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+      <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+      <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+      <circle cx="75" cy="22" r="2" fill="#ffffff" opacity="0.85"/>
+      <circle cx="150" cy="20" r="2.2" fill="#ffffff"/>
+      <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
+    </svg>
   `;
 }
 
@@ -812,7 +820,7 @@ function renderBodyWeightChartSvg(list, large = false) {
 
   if (pts.length === 1) {
     const cy = yFor(pts[0]);
-    return `<svg class="${large ? 'bw-chart-lg' : 'bw-chart-svg'}" viewBox="0 0 ${w} ${h}">${goalLine}<line x1="14" y1="${cy}" x2="${w - 14}" y2="${cy}" stroke="#a3e635" stroke-width="2.5"/><circle cx="${w - 14}" cy="${cy}" r="4.5" fill="#a3e635"/></svg>`;
+    return `<svg class="${large ? 'bw-chart-lg' : 'bw-chart-svg'}" viewBox="0 0 ${w} ${h}">${goalLine}<line x1="14" y1="${cy}" x2="${w - 14}" y2="${cy}" stroke="#fb923c" stroke-width="2.2" stroke-dasharray="2 3"/><circle cx="${w - 14}" cy="${cy}" r="4.5" fill="#ffffff"/></svg>`;
   }
 
   const coords = pts.map((v, i) => {
@@ -825,22 +833,22 @@ function renderBodyWeightChartSvg(list, large = false) {
   const last = coords[coords.length - 1];
   const first = coords[0];
   const dots = large
-    ? coords.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#a3e635"/>`).join('') +
-      `<text x="${first[0]}" y="${h - 4}" fill="#8b919d" font-size="10" text-anchor="start">${first[3]}</text>` +
-      `<text x="${last[0]}" y="${h - 4}" fill="#a3e635" font-size="10" text-anchor="end">${last[3]} · ${last[2]}kg</text>`
-    : `<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="#a3e635"/>`;
+    ? coords.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#ffffff"/>`).join('') +
+      `<text x="${first[0]}" y="${h - 4}" fill="#98a0b0" font-size="10" text-anchor="start">${first[3]}</text>` +
+      `<text x="${last[0]}" y="${h - 4}" fill="#fed7aa" font-size="10" text-anchor="end">${last[3]} · ${last[2]}kg</text>`
+    : `<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="#ffffff"/>`;
 
   return `
     <svg class="${large ? 'bw-chart-lg' : 'bw-chart-svg'}" viewBox="0 0 ${w} ${h}">
       <defs>
         <linearGradient id="${large ? 'bwGradLg' : 'bwGrad'}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#a3e635" stop-opacity="0.32"/>
-          <stop offset="100%" stop-color="#a3e635" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#fb923c" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
         </linearGradient>
       </defs>
       ${goalLine}
       <path d="${areaD}" fill="url(#${large ? 'bwGradLg' : 'bwGrad'})"/>
-      <path d="${lineD}" fill="none" stroke="#a3e635" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${lineD}" fill="none" stroke="#fdba74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
       ${dots}
     </svg>
   `;
@@ -860,7 +868,7 @@ function renderBodyWeightCard() {
     <div class="bw-header">
       <div>
         <div class="card-kicker">体重快速记录</div>
-        <div class="bw-val">${latest !== null ? latest : '--'} <span class="muted" style="font-size:13px;">kg</span></div>
+        <div class="bw-val"><span class="dot-num">${latest !== null ? latest : '--'}</span> <span class="muted" style="font-size:13px;">kg</span></div>
       </div>
       <span class="card-meta" id="btnGoWeightStats" style="cursor:pointer;">${diffText} ›</span>
     </div>
@@ -1323,25 +1331,28 @@ function renderStatsView() {
   const weekSessions = state.history.filter((h) => (h.id || 0) >= mondayMs).length;
   const carbDoneDays = Object.values(state.carbPlan.logs || {}).filter(Boolean).length;
 
+  const bwNum = bws.length >= 1 ? bws[bws.length - 1].weight : '--';
+
   document.getElementById('statsGrid').innerHTML = `
-    <div class="stat-tile">
+    <div class="stat-tile aura-obsidian">
       <div class="stat-tile-lbl">累计完成训练</div>
-      <div class="stat-tile-val">${totalSessions}</div>
+      <div class="stat-tile-val dot-num">${totalSessions}</div>
       <div class="stat-tile-sub">本周已完成 ${weekSessions} 次</div>
+      <div class="dotted-ruler"></div>
     </div>
-    <div class="stat-tile">
+    <div class="stat-tile aura-blue">
       <div class="stat-tile-lbl">累计举铁总容量</div>
-      <div class="stat-tile-val">${totalVolume.toLocaleString()}</div>
+      <div class="stat-tile-val dot-num">${totalVolume.toLocaleString()}</div>
       <div class="stat-tile-sub">kg · 正式组累计</div>
     </div>
-    <div class="stat-tile">
+    <div class="stat-tile aura-ember">
       <div class="stat-tile-lbl">当前体重</div>
-      <div class="stat-tile-val">${bwDisplay}</div>
+      <div class="stat-tile-val"><span class="dot-num">${bwNum}</span> <span style="font-size:13px;">kg</span></div>
       <div class="stat-tile-sub">${bwSub}</div>
     </div>
-    <div class="stat-tile">
+    <div class="stat-tile aura-magenta">
       <div class="stat-tile-lbl">碳循环打卡</div>
-      <div class="stat-tile-val">${carbDoneDays} <span style="font-size:13px;font-weight:500;">天</span></div>
+      <div class="stat-tile-val"><span class="dot-num">${carbDoneDays}</span> <span style="font-size:13px;">天</span></div>
       <div class="stat-tile-sub">饮食达标累计</div>
     </div>
   `;
