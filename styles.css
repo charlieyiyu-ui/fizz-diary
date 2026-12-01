@@ -1876,28 +1876,41 @@ body.splash-active .app-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   z-index: 2;
+}
+
+.splash-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .splash-3d-wrap {
   position: relative;
   flex: 1;
-  min-height: 200px;
-  max-height: 310px;
+  min-height: 220px;
+  max-height: 360px;
   display: flex;
   align-items: center;
   justify-content: center;
   transform-style: preserve-3d;
   will-change: transform;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   cursor: grab;
+}
+
+.splash-3d-wrap:active {
+  cursor: grabbing;
 }
 
 .splash-gyro-hint {
   position: absolute;
   bottom: 4px;
   left: 50%;
-  transform: translateX(-50%) translateZ(34px);
+  transform: translateX(-50%) translateZ(38px);
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(217, 70, 239, 0.24);
@@ -1917,25 +1930,54 @@ body.splash-active .app-shell {
 }
 
 .splash-ring-outer {
-  width: 228px;
-  height: 228px;
+  width: 248px;
+  height: 248px;
   transform: translateZ(-28px);
   box-shadow: 0 0 42px rgba(217, 70, 239, 0.18);
 }
 
 .splash-ring-inner {
-  width: 172px;
-  height: 172px;
+  width: 184px;
+  height: 184px;
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(163, 230, 53, 0.22);
   transform: translateZ(-12px);
 }
 
 .splash-figure-box {
-  width: 210px;
-  height: 230px;
+  position: relative;
+  width: 246px;
+  height: 304px;
   transform: translateZ(26px);
-  filter: drop-shadow(0 14px 28px rgba(217, 70, 239, 0.35));
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 14px 28px rgba(217, 70, 239, 0.34));
+  pointer-events: none;
+}
+
+.sm-ground-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 132px;
+  height: 22px;
+  transform: translateX(-50%) rotateX(72deg);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(163, 230, 53, 0.34) 0%, rgba(217, 70, 239, 0.18) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.sm-view-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: 50% 54%;
+  will-change: transform, opacity;
+  transition: opacity 0.05s linear;
 }
 
 .splash-data-block {

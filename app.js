@@ -2286,7 +2286,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ==========================================
-// 全屏 3D 陀螺仪 & 锚点形变开屏动画
+// 全屏 3D 陀螺仪 & 360° 壮汉三视图互动开屏
 // ==========================================
 let splashOpen = true;
 let tiltTargetX = 0;
@@ -2294,86 +2294,92 @@ let tiltTargetY = 0;
 let tiltCurX = 0;
 let tiltCurY = 0;
 let shakeScale = 1;
+let spinDeg = 0;
+let spinVel = 0;
+let spinSnapTarget = null;
+let dragPitch = 0;
 let gyroActive = false;
 let accelActive = false;
 let baseGamma = null;
 let baseBeta = null;
+let lastAgX = null;
+let lastAgY = null;
+let lastAgZ = null;
+let lastShakeAt = 0;
 let splashRafId = null;
+let smLayers = null;
 
-function buildSplashCharacterSvg(parts, nx, ny) {
-  // Shapelax 原理：随 nx (-1..1) 与 ny (-1..1) 实时插值人物头部、五官、颈肩、肌群锚点实现真 3D 转向错觉
-  const has = (p) => parts.includes(p);
-  const glow = (active) => (active ? '#f0abfc' : 'rgba(255,255,255,0.14)');
-  const strokeMain = 'rgba(255,255,255,0.92)';
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
-  const headX = (nx * 14).toFixed(1);
-  const headY = (ny * 7).toFixed(1);
-  const faceShiftX = (nx * 19).toFixed(1);
-  const faceShiftY = (ny * 8).toFixed(1);
-  const earL = (66 + nx * 8).toFixed(1);
-  const earR = (134 + nx * 8).toFixed(1);
-  const earScaleL = Math.max(0.45, 1 + nx * 0.45).toFixed(2);
-  const earScaleR = Math.max(0.45, 1 - nx * 0.45).toFixed(2);
+function ensureSplashLayers() {
+  const figBox = document.getElementById('splashFigureBox');
+  if (!figBox) return null;
+  if (!smLayers || !figBox.contains(smLayers.front)) {
+    figBox.innerHTML = `
+      <div class="sm-ground-shadow"></div>
+      <img class="sm-view-layer sm-front" src="./assets/strongman-front.svg" alt="Strongman Front" draggable="false" />
+      <img class="sm-view-layer sm-side" src="./assets/strongman-side.svg" alt="Strongman Side" draggable="false" />
+      <img class="sm-view-layer sm-back" src="./assets/strongman-back.svg" alt="Strongman Back" draggable="false" />
+    `;
+    smLayers = {
+      shadow: figBox.querySelector('.sm-ground-shadow'),
+      front: figBox.querySelector('.sm-front'),
+      side: figBox.querySelector('.sm-side'),
+      back: figBox.querySelector('.sm-back')
+    };
+  }
+  return smLayers;
+}
 
-  // 肩部与躯干透视错位
-  const shLX = (44 + nx * 10).toFixed(1);
-  const shRX = (156 + nx * 10).toFixed(1);
-  const torsoShift = (nx * 9).toFixed(1);
-  const chestW_L = Math.max(12, 26 + nx * 8).toFixed(1);
-  const chestW_R = Math.max(12, 26 - nx * 8).toFixed(1);
+function updateStrongman3D(yawDeg, pitchDeg) {
+  const layers = ensureSplashLayers();
+  if (!layers) return;
 
-  const shColor = glow(has('肩中') || has('肩前') || has('肩后'));
-  const chestColor = glow(has('胸'));
-  const backColor = glow(has('背'));
-  const armColor = glow(has('二头') || has('三头'));
-  const legColor = glow(has('腿'));
-  const torsoBase = has('背') && !has('胸') ? backColor : chestColor;
+  const a = ((yawDeg % 360) + 540) % 360 - 180; // [-180, 180]
+  const absA = Math.abs(a);
 
-  return `
-    <svg viewBox="0 0 200 220" width="100%" height="100%">
-      <!-- 背后光晕圈 -->
-      <ellipse cx="${100 - nx * 12}" cy="${110 - ny * 8}" rx="74" ry="78" fill="rgba(217,70,239,0.12)" stroke="rgba(240,171,252,0.22)" stroke-width="1"/>
-      <!-- 双臂 & 手臂肌群 -->
-      <path d="M ${shLX} 112 Q ${32 + nx * 14} 145 ${36 + nx * 14} 178" fill="none" stroke="${armColor}" stroke-width="16" stroke-linecap="round"/>
-      <path d="M ${shRX} 112 Q ${168 + nx * 14} 145 ${164 + nx * 14} 178" fill="none" stroke="${armColor}" stroke-width="16" stroke-linecap="round"/>
-      <path d="M ${shLX} 112 Q ${32 + nx * 14} 145 ${36 + nx * 14} 178" fill="none" stroke="${strokeMain}" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M ${shRX} 112 Q ${168 + nx * 14} 145 ${164 + nx * 14} 178" fill="none" stroke="${strokeMain}" stroke-width="2.5" stroke-linecap="round"/>
+  const wF = 1 - smoothstep(28, 72, absA);
+  const wS = smoothstep(20, 56, absA) * (1 - smoothstep(124, 160, absA));
+  const wB = smoothstep(106, 148, absA);
 
-      <!-- 躯干轮廓与目标胸/背/腿透视 -->
-      <path d="M ${shLX} 106 Q ${100 + Number(torsoShift)} 96 ${shRX} 106 L ${142 + Number(torsoShift)} 190 L ${58 + Number(torsoShift)} 190 Z" fill="rgba(18,10,28,0.85)" stroke="${strokeMain}" stroke-width="2.6" stroke-linejoin="round"/>
-      <!-- 胸/背肌块左右透视形变 -->
-      <rect x="${Number(torsoShift) + 70}" y="116" width="${chestW_L}" height="24" rx="7" fill="${torsoBase}" opacity="0.9"/>
-      <rect x="${Number(torsoShift) + 104 - (26 - Number(chestW_R))}" y="116" width="${chestW_R}" height="24" rx="7" fill="${torsoBase}" opacity="0.9"/>
-      <!-- 腿部暗示块 -->
-      <rect x="${Number(torsoShift) + 72}" y="170" width="22" height="20" rx="6" fill="${legColor}" opacity="0.88"/>
-      <rect x="${Number(torsoShift) + 106}" y="170" width="22" height="20" rx="6" fill="${legColor}" opacity="0.88"/>
+  const weights = [
+    { key: 'front', w: wF, el: layers.front },
+    { key: 'side', w: wS, el: layers.side },
+    { key: 'back', w: wB, el: layers.back }
+  ];
+  weights.sort((x, y) => y.w - x.w);
+  const dom = weights[0];
 
-      <!-- 肩膀三角肌球 (跟随转向透视) -->
-      <circle cx="${shLX}" cy="110" r="${(13 + nx * 2).toFixed(1)}" fill="${shColor}" stroke="${strokeMain}" stroke-width="2.4"/>
-      <circle cx="${shRX}" cy="110" r="${(13 - nx * 2).toFixed(1)}" fill="${shColor}" stroke="${strokeMain}" stroke-width="2.4"/>
+  weights.forEach((item, idx) => {
+    if (idx === 0) {
+      item.el.style.zIndex = '1';
+      item.el.style.opacity = '1';
+    } else if (item.w > 0.02 && dom.w > 0) {
+      item.el.style.zIndex = '2';
+      item.el.style.opacity = (item.w / (item.w + dom.w)).toFixed(3);
+    } else {
+      item.el.style.zIndex = '0';
+      item.el.style.opacity = '0';
+    }
+  });
 
-      <!-- 颈部 -->
-      <rect x="${88 + nx * 10}" y="82" width="24" height="26" rx="10" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.4"/>
+  const rx = (-pitchDeg * 0.35).toFixed(1);
+  layers.front.style.transform = `perspective(900px) rotateY(${(a * 0.42).toFixed(1)}deg) rotateX(${rx}deg)`;
 
-      <!-- 耳朵 (近大远小) -->
-      <ellipse cx="${earL}" cy="${60 + Number(headY)}" rx="${(6 * Number(earScaleL)).toFixed(1)}" ry="9" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.4"/>
-      <ellipse cx="${earR}" cy="${60 + Number(headY)}" rx="${(6 * Number(earScaleR)).toFixed(1)}" ry="9" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.4"/>
+  const sideSign = a >= 0 ? -1 : 1;
+  const sideTiltY = ((a >= 0 ? 1 : -1) * (absA - 90) * 0.34).toFixed(1);
+  layers.side.style.transform = `perspective(900px) rotateY(${sideTiltY}deg) rotateX(${rx}deg) scaleX(${sideSign})`;
 
-      <!-- 头部与鸭舌帽 (Shapelax 3D 转向核心) -->
-      <g transform="translate(${headX}, ${headY})">
-        <rect x="68" y="26" width="64" height="62" rx="30" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.8"/>
-        <!-- 帽子顶部 & 帽檐偏移 -->
-        <path d="M 67 44 C 67 20 133 20 133 44 Z" fill="#f0abfc" stroke="${strokeMain}" stroke-width="2.4"/>
-        <path d="M ${66 + nx * 10} 44 Q ${100 + nx * 14} ${36 + ny * 4} ${134 + nx * 10} 44" fill="none" stroke="${strokeMain}" stroke-width="2.8" stroke-linecap="round"/>
-        <!-- 眼睛与微笑随视角移动 -->
-        <g transform="translate(${faceShiftX}, ${faceShiftY})">
-          <line x1="87" y1="56" x2="87" y2="63" stroke="${strokeMain}" stroke-width="3" stroke-linecap="round"/>
-          <line x1="113" y1="56" x2="113" y2="63" stroke="${strokeMain}" stroke-width="3" stroke-linecap="round"/>
-          <path d="M 93 72 Q 100 78 108 72" fill="none" stroke="#f0abfc" stroke-width="2.6" stroke-linecap="round"/>
-        </g>
-      </g>
-    </svg>
-  `;
+  const backDelta = a >= 0 ? a - 180 : a + 180;
+  layers.back.style.transform = `perspective(900px) rotateY(${(backDelta * 0.42).toFixed(1)}deg) rotateX(${rx}deg)`;
+
+  if (layers.shadow) {
+    const sx = (1 - Math.sin((absA * Math.PI) / 180) * 0.18).toFixed(2);
+    layers.shadow.style.transform = `translateX(-50%) rotateX(72deg) scaleX(${sx})`;
+  }
 }
 
 function renderSplashData() {
@@ -2410,34 +2416,53 @@ function renderSplashData() {
 
 function startSplashAnimLoop() {
   cancelAnimationFrame(splashRafId);
+  ensureSplashLayers();
   let t = 0;
   function frame() {
     if (!splashOpen) return;
     t += 0.025;
-    // 无外部输入时带微弱呼吸漂移，有鼠标或陀螺仪时平滑阻尼跟随
-    const idleX = Math.sin(t) * 0.16;
-    const idleY = Math.cos(t * 0.8) * 0.1;
-    const goalX = Math.abs(tiltTargetX) > 0.01 ? tiltTargetX : idleX;
-    const goalY = Math.abs(tiltTargetY) > 0.01 ? tiltTargetY : idleY;
+    const idleX = Math.sin(t) * 0.14;
+    const idleY = Math.cos(t * 0.8) * 0.08;
+    const hasSensorOrPointer = Math.abs(tiltTargetX) > 0.01 || Math.abs(tiltTargetY) > 0.01 || gyroActive || accelActive;
+    const goalX = hasSensorOrPointer ? tiltTargetX : idleX;
+    const goalY = hasSensorOrPointer ? tiltTargetY : idleY;
 
     tiltCurX += (goalX - tiltCurX) * 0.16;
     tiltCurY += (goalY - tiltCurY) * 0.16;
     shakeScale += (1 - shakeScale) * 0.12;
+    dragPitch += (0 - dragPitch) * 0.14;
+
+    if (spinSnapTarget !== null) {
+      const diff = spinSnapTarget - spinDeg;
+      spinDeg += diff * 0.14;
+      if (Math.abs(diff) < 0.25) {
+        spinDeg = spinSnapTarget;
+        spinSnapTarget = null;
+      }
+    } else if (Math.abs(spinVel) > 0.02) {
+      spinDeg += spinVel;
+      spinVel *= 0.93;
+    }
 
     const wrap = document.getElementById('splash3dWrap');
     const amb = document.querySelector('.splash-ambient');
     const figBox = document.getElementById('splashFigureBox');
 
     if (wrap) {
-      wrap.style.transform = `scale(${shakeScale.toFixed(3)}) rotateY(${(tiltCurX * 26).toFixed(2)}deg) rotateX(${(-tiltCurY * 18).toFixed(2)}deg)`;
+      wrap.style.transform = `scale(${shakeScale.toFixed(3)}) rotateY(${(tiltCurX * 14).toFixed(2)}deg) rotateX(${(-tiltCurY * 10).toFixed(2)}deg)`;
     }
     if (amb) {
       amb.style.transform = `translate3d(${(-tiltCurX * 26).toFixed(1)}px, ${(-tiltCurY * 18).toFixed(1)}px, 0)`;
     }
     if (figBox) {
-      const parts = Array.from(new Set(getActiveSplit().exercises.map((e) => e.bodyPart)));
-      figBox.innerHTML = buildSplashCharacterSvg(parts, tiltCurX * 1.25, tiltCurY * 1.2);
+      const bobY = (Math.sin(t * 1.4) * 3).toFixed(1);
+      figBox.style.transform = `translateZ(26px) translateY(${bobY}px)`;
     }
+
+    const totalYaw = spinDeg + tiltCurX * 72;
+    const totalPitch = tiltCurY * 22 + dragPitch;
+    updateStrongman3D(totalYaw, totalPitch);
+
     splashRafId = requestAnimationFrame(frame);
   }
   splashRafId = requestAnimationFrame(frame);
@@ -2470,7 +2495,16 @@ function markSensorLive(labelText) {
   const btn = document.getElementById('btnSplashGyro');
   const hint = document.getElementById('splashGyroHint');
   if (btn) btn.textContent = labelText;
-  if (hint) hint.textContent = '✦ 倾斜或摇晃手机即可 3D 互动';
+  if (hint) hint.textContent = '✦ 左右滑转 / 倾斜 / 摇晃手机均可 3D 旋转';
+}
+
+function triggerStrongmanShakeImpulse(dir = 1) {
+  const now = Date.now();
+  if (now - lastShakeAt < 220) return;
+  lastShakeAt = now;
+  shakeScale = 1.13;
+  spinSnapTarget = null;
+  spinVel = Math.max(-18, Math.min(18, spinVel + dir * 10.5));
 }
 
 function handleDeviceOrientation(e) {
@@ -2483,35 +2517,57 @@ function handleDeviceOrientation(e) {
   }
   const dg = e.gamma - baseGamma;
   const db = e.beta - baseBeta;
-  // 18° 即拉满 ±1 视角，手腕微动就有明显转向
-  tiltTargetX = Math.max(-1, Math.min(1, dg / 18));
-  tiltTargetY = Math.max(-1, Math.min(1, db / 18));
+  tiltTargetX = Math.max(-1.25, Math.min(1.25, dg / 22));
+  tiltTargetY = Math.max(-1, Math.min(1, db / 20));
 }
 
 function handleDeviceMotion(e) {
   const acc = e.acceleration;
+  const ag = e.accelerationIncludingGravity;
+  let shook = false;
+  let shakeDir = 1;
+
   if (acc && (acc.x !== null || acc.y !== null)) {
     const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
-    // 摇晃手机时给一个弹性脉冲与横向偏移
-    if (mag > 4.5) {
-      shakeScale = Math.min(1.14, 1 + (mag - 4) * 0.015);
+    if (mag > 4.2) {
+      shook = true;
+      shakeDir = (acc.x || 0) >= 0 ? 1 : -1;
       if (!gyroActive) {
-        tiltTargetX = Math.max(-1, Math.min(1, (acc.x || 0) / 8));
-        tiltTargetY = Math.max(-1, Math.min(1, (acc.y || 0) / 8));
+        tiltTargetX = Math.max(-1.1, Math.min(1.1, (acc.x || 0) / 7));
+        tiltTargetY = Math.max(-1, Math.min(1, (acc.y || 0) / 7));
       }
     }
   }
-  // 如果设备没有陀螺仪 gamma/beta，用重力加速度兜底实现倾斜 3D
-  if (!gyroActive && e.accelerationIncludingGravity) {
-    const ag = e.accelerationIncludingGravity;
-    if (ag.x !== null && ag.y !== null) {
-      if (!accelActive) {
-        accelActive = true;
-        markSensorLive('● 重力感应运行中');
-      }
-      tiltTargetX = Math.max(-1, Math.min(1, -(ag.x || 0) / 5));
-      tiltTargetY = Math.max(-1, Math.min(1, ((ag.y || 0) + 5) / 5));
+
+  // 安卓/部分浏览器 e.acceleration 常为 null，改用重力加速度高频差分精准检测摇晃
+  if (ag && ag.x !== null && ag.y !== null) {
+    if (!accelActive && !gyroActive) {
+      accelActive = true;
+      markSensorLive('● 体感运行中');
     }
+    const ax = ag.x || 0;
+    const ay = ag.y || 0;
+    const az = ag.z || 0;
+    if (lastAgX !== null) {
+      const dx = ax - lastAgX;
+      const dMag = Math.hypot(dx, ay - lastAgY, az - lastAgZ);
+      if (dMag > 5.8) {
+        shook = true;
+        shakeDir = dx >= 0 ? 1 : -1;
+      }
+    }
+    lastAgX = ax;
+    lastAgY = ay;
+    lastAgZ = az;
+
+    if (!gyroActive) {
+      tiltTargetX = Math.max(-1.2, Math.min(1.2, -ax / 4.8));
+      tiltTargetY = Math.max(-1, Math.min(1, (ay + 5) / 5));
+    }
+  }
+
+  if (shook) {
+    triggerStrongmanShakeImpulse(shakeDir);
   }
 }
 
@@ -2523,20 +2579,19 @@ async function activateMobileSensors(fromClick = false) {
   }
 
   let granted = true;
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    if (!fromClick) return; // iOS 必须由点击触发
+  const needOrientPerm = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+  const needMotionPerm = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+  if ((needOrientPerm || needMotionPerm) && !fromClick) return;
+
+  if (fromClick && (needOrientPerm || needMotionPerm)) {
     try {
-      const p1 = await DeviceOrientationEvent.requestPermission();
-      granted = p1 === 'granted';
+      const reqs = [];
+      if (needOrientPerm) reqs.push(DeviceOrientationEvent.requestPermission().catch(() => 'denied'));
+      if (needMotionPerm) reqs.push(DeviceMotionEvent.requestPermission().catch(() => 'denied'));
+      const results = await Promise.all(reqs);
+      granted = results.some((r) => r === 'granted');
     } catch (e) {
       granted = false;
-    }
-  }
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    if (fromClick) {
-      try {
-        await DeviceMotionEvent.requestPermission();
-      } catch (e) {}
     }
   }
 
@@ -2544,11 +2599,14 @@ async function activateMobileSensors(fromClick = false) {
     baseGamma = null;
     baseBeta = null;
     window.addEventListener('deviceorientation', handleDeviceOrientation);
+    if ('ondeviceorientationabsolute' in window) {
+      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation);
+    }
     window.addEventListener('devicemotion', handleDeviceMotion);
-    if (btn && fromClick) btn.textContent = '✦ 已授权 · 摇晃试试';
+    if (btn && fromClick) btn.textContent = '✦ 已开启 · 晃动试试';
     if (fromClick) showToast('已开启 3D 体感！倾斜或摇晃手机试试');
   } else if (fromClick) {
-    showToast('未获传感器权限，可用手指划动人物 3D 旋转');
+    showToast('未获传感器权限，可用手指划动人物 360° 旋转');
   }
 }
 
@@ -2556,10 +2614,10 @@ const splashEl = document.getElementById('splashView');
 const splashWrapEl = document.getElementById('splash3dWrap');
 if (splashEl) {
   splashEl.addEventListener('pointermove', (e) => {
-    if ((gyroActive || accelActive) && e.pointerType === 'touch') return;
+    if ((gyroActive || accelActive) || e.pointerType === 'touch') return;
     const r = splashEl.getBoundingClientRect();
-    tiltTargetX = ((e.clientX - r.left) / r.width - 0.5) * 2;
-    tiltTargetY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    tiltTargetX = ((e.clientX - r.left) / r.width - 0.5) * 1.4;
+    tiltTargetY = ((e.clientY - r.top) / r.height - 0.5) * 1.4;
   });
   splashEl.addEventListener('pointerleave', () => {
     if (!gyroActive && !accelActive) {
@@ -2570,16 +2628,57 @@ if (splashEl) {
 }
 
 if (splashWrapEl) {
-  splashWrapEl.addEventListener('click', () => {
-    if (!gyroActive && !accelActive) activateMobileSensors(true);
-    else {
-      // 再次点击人物区域可重新校准当前握持角度为中心
-      baseGamma = null;
-      baseBeta = null;
-      showToast('已重新校准握持角度');
-    }
+  let dragging = false;
+  let startX = 0;
+  let lastX = 0;
+  let startY = 0;
+  let movedDist = 0;
+
+  splashWrapEl.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    startX = e.clientX;
+    lastX = e.clientX;
+    startY = e.clientY;
+    movedDist = 0;
+    spinSnapTarget = null;
+    spinVel = 0;
+    splashWrapEl.setPointerCapture?.(e.pointerId);
   });
+
+  splashWrapEl.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - startY;
+    movedDist += Math.abs(dx);
+    lastX = e.clientX;
+    spinDeg += dx * 0.9;
+    spinVel = dx * 0.55;
+    dragPitch = Math.max(-24, Math.min(24, dy * 0.14));
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (movedDist < 8) {
+      if (!gyroActive && !accelActive) {
+        activateMobileSensors(true);
+      } else {
+        baseGamma = null;
+        baseBeta = null;
+        showToast('已重新校准握持角度');
+      }
+    }
+  };
+  splashWrapEl.addEventListener('pointerup', endDrag);
+  splashWrapEl.addEventListener('pointercancel', endDrag);
 }
+
+document.getElementById('btnFlipStrongman')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const base = spinSnapTarget !== null ? spinSnapTarget : Math.round(spinDeg / 90) * 90;
+  spinSnapTarget = base + 90;
+  spinVel = 0;
+});
 
 document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashView);
 document.getElementById('btnSplashGyro')?.addEventListener('click', () => activateMobileSensors(true));

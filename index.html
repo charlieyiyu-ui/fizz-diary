@@ -10,7 +10,7 @@
   <title>Fizz's MYSTERIOUS DIARY</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=16" />
+  <link rel="stylesheet" href="./styles.css?v=17" />
 </head>
 <body class="splash-active">
   <!-- 全屏开屏 3D 交互主卡 -->
@@ -22,7 +22,10 @@
           <div class="brand-title"><span class="brand-script">Fizz's</span> <span class="lime brand-caps">MYSTERIOUS DIARY</span></div>
           <div class="app-subtitle" id="splashDateLabel">12月1日 · 星期二</div>
         </div>
-        <button class="icon-pill-btn" id="btnSplashGyro" title="开启体感 3D">✦ 3D 体感</button>
+        <div class="splash-header-actions">
+          <button class="icon-pill-btn" id="btnFlipStrongman" title="360° 转身查看">↻ 转身</button>
+          <button class="icon-pill-btn" id="btnSplashGyro" title="开启体感 3D">✦ 3D 体感</button>
+        </div>
       </div>
 
       <!-- 3D 形变与视差核心视觉舞台 -->
@@ -30,7 +33,7 @@
         <div class="splash-ring splash-ring-outer"></div>
         <div class="splash-ring splash-ring-inner"></div>
         <div class="splash-figure-box" id="splashFigureBox"></div>
-        <div class="splash-gyro-hint" id="splashGyroHint">👆 点我开启手机陀螺仪 / 划动旋转 3D</div>
+        <div class="splash-gyro-hint" id="splashGyroHint">👆 左右滑转 360° · 晃动/倾斜手机互动</div>
       </div>
 
       <!-- 今日任务与实时数据 -->
@@ -409,6 +412,6 @@
   <!-- Toast 提示 -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./app.js?v=16"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>
