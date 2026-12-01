@@ -10,10 +10,55 @@
   <title>Fizz's MYSTERIOUS DIARY</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
-<body>
-  <div class="app-shell">
+<body class="splash-active">
+  <!-- 全屏开屏 3D 交互主卡 -->
+  <section class="splash-overlay" id="splashView">
+    <div class="splash-ambient"></div>
+    <div class="splash-stage" id="splashStage">
+      <div class="splash-header">
+        <div>
+          <div class="brand-title"><span class="brand-script">Fizz's</span> <span class="lime brand-caps">MYSTERIOUS DIARY</span></div>
+          <div class="app-subtitle" id="splashDateLabel">12月1日 · 星期二</div>
+        </div>
+        <button class="icon-pill-btn" id="btnSplashGyro" title="开启体感 3D">✦ 3D 体感</button>
+      </div>
+
+      <!-- 3D 形变与视差核心视觉舞台 -->
+      <div class="splash-3d-wrap" id="splash3dWrap">
+        <div class="splash-ring splash-ring-outer"></div>
+        <div class="splash-ring splash-ring-inner"></div>
+        <div class="splash-figure-box" id="splashFigureBox"></div>
+      </div>
+
+      <!-- 今日任务与实时数据 -->
+      <div class="splash-data-block">
+        <div class="splash-split-pills" id="splashSplitPills"></div>
+        <div class="splash-mission-title" id="splashMissionTitle">今日 · 胸训练</div>
+        <div class="splash-dot-metric dot-num" id="splashDotMetric">0/14</div>
+        <div class="splash-mission-sub" id="splashMissionSub">动作 4 · 已完成 0/14 组 · 中碳日 126g</div>
+        <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
+          <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+          <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+          <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
+          <circle cx="75" cy="22" r="2" fill="#ffffff" opacity="0.85"/>
+          <circle cx="150" cy="20" r="2.2" fill="#ffffff"/>
+          <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
+        </svg>
+      </div>
+
+      <!-- 底部进入主界面动作按钮 -->
+      <div class="splash-cta-wrap">
+        <button class="splash-enter-btn" id="btnEnterApp">
+          <span>进入今日训练</span>
+          <span class="splash-arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-shell" id="appShell">
     <!-- 顶部栏 -->
     <header class="top-bar">
       <div class="brand-wrap">
@@ -363,6 +408,6 @@
   <!-- Toast 提示 -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./app.js?v=13"></script>
+  <script src="./app.js?v=14"></script>
 </body>
 </html>

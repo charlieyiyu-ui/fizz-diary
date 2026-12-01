@@ -509,7 +509,10 @@ function renderTodayHero(split) {
   document.getElementById('todayHeroCard').innerHTML = `
     <div class="hero-top-bar">
       <span class="hero-kicker">今日 · ${escapeHtml(split.name)}训练</span>
-      <div class="hero-body-mini">${renderBodyMapSvg(parts)}</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="mini-btn" id="btnOpenSplash" title="全屏3D视图">⤢ 全屏</button>
+        <div class="hero-body-mini">${renderBodyMapSvg(parts)}</div>
+      </div>
     </div>
     <div class="hero-dot-big dot-num">${doneSets}/${totalSets}</div>
     <div class="hero-unit">Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg</div>
@@ -522,6 +525,8 @@ function renderTodayHero(split) {
       <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
     </svg>
   `;
+  const openBtn = document.getElementById('btnOpenSplash');
+  if (openBtn) openBtn.addEventListener('click', openSplashView);
 }
 
 function getImbalanceBadge(ex) {
@@ -1487,6 +1492,7 @@ function render() {
   } else {
     renderStatsView();
   }
+  renderSplashData();
 }
 
 document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -2027,6 +2033,235 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && isCloudLoggedIn()) syncWithCloud('auto');
 });
 
+// ==========================================
+// 全屏 3D 陀螺仪 & 锚点形变开屏动画
+// ==========================================
+let splashOpen = true;
+let tiltTargetX = 0;
+let tiltTargetY = 0;
+let tiltCurX = 0;
+let tiltCurY = 0;
+let gyroActive = false;
+let splashRafId = null;
+
+function buildSplashCharacterSvg(parts, nx, ny) {
+  // Shapelax 原理：随 nx (-1..1) 与 ny (-1..1) 实时插值人物头部、五官、颈肩、肌群锚点实现真 3D 转向错觉
+  const has = (p) => parts.includes(p);
+  const glow = (active) => (active ? '#f0abfc' : 'rgba(255,255,255,0.14)');
+  const strokeMain = 'rgba(255,255,255,0.92)';
+
+  const headX = (nx * 14).toFixed(1);
+  const headY = (ny * 7).toFixed(1);
+  const faceShiftX = (nx * 19).toFixed(1);
+  const faceShiftY = (ny * 8).toFixed(1);
+  const earL = (66 + nx * 8).toFixed(1);
+  const earR = (134 + nx * 8).toFixed(1);
+  const earScaleL = Math.max(0.45, 1 + nx * 0.45).toFixed(2);
+  const earScaleR = Math.max(0.45, 1 - nx * 0.45).toFixed(2);
+
+  // 肩部与躯干透视错位
+  const shLX = (44 + nx * 10).toFixed(1);
+  const shRX = (156 + nx * 10).toFixed(1);
+  const torsoShift = (nx * 9).toFixed(1);
+  const chestW_L = Math.max(12, 26 + nx * 8).toFixed(1);
+  const chestW_R = Math.max(12, 26 - nx * 8).toFixed(1);
+
+  const shColor = glow(has('肩中') || has('肩前') || has('肩后'));
+  const chestColor = glow(has('胸'));
+  const backColor = glow(has('背'));
+  const armColor = glow(has('二头') || has('三头'));
+  const legColor = glow(has('腿'));
+  const torsoBase = has('背') && !has('胸') ? backColor : chestColor;
+
+  return `
+    <svg viewBox="0 0 200 220" width="100%" height="100%">
+      <!-- 背后光晕圈 -->
+      <ellipse cx="${100 - nx * 12}" cy="${110 - ny * 8}" rx="74" ry="78" fill="rgba(217,70,239,0.12)" stroke="rgba(240,171,252,0.22)" stroke-width="1"/>
+      <!-- 双臂 & 手臂肌群 -->
+      <path d="M ${shLX} 112 Q ${32 + nx * 14} 145 ${36 + nx * 14} 178" fill="none" stroke="${armColor}" stroke-width="16" stroke-linecap="round"/>
+      <path d="M ${shRX} 112 Q ${168 + nx * 14} 145 ${164 + nx * 14} 178" fill="none" stroke="${armColor}" stroke-width="16" stroke-linecap="round"/>
+      <path d="M ${shLX} 112 Q ${32 + nx * 14} 145 ${36 + nx * 14} 178" fill="none" stroke="${strokeMain}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M ${shRX} 112 Q ${168 + nx * 14} 145 ${164 + nx * 14} 178" fill="none" stroke="${strokeMain}" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- 躯干轮廓与目标胸/背/腿透视 -->
+      <path d="M ${shLX} 106 Q ${100 + Number(torsoShift)} 96 ${shRX} 106 L ${142 + Number(torsoShift)} 190 L ${58 + Number(torsoShift)} 190 Z" fill="rgba(18,10,28,0.85)" stroke="${strokeMain}" stroke-width="2.6" stroke-linejoin="round"/>
+      <!-- 胸/背肌块左右透视形变 -->
+      <rect x="${Number(torsoShift) + 70}" y="116" width="${chestW_L}" height="24" rx="7" fill="${torsoBase}" opacity="0.9"/>
+      <rect x="${Number(torsoShift) + 104 - (26 - Number(chestW_R))}" y="116" width="${chestW_R}" height="24" rx="7" fill="${torsoBase}" opacity="0.9"/>
+      <!-- 腿部暗示块 -->
+      <rect x="${Number(torsoShift) + 72}" y="170" width="22" height="20" rx="6" fill="${legColor}" opacity="0.88"/>
+      <rect x="${Number(torsoShift) + 106}" y="170" width="22" height="20" rx="6" fill="${legColor}" opacity="0.88"/>
+
+      <!-- 肩膀三角肌球 (跟随转向透视) -->
+      <circle cx="${shLX}" cy="110" r="${(13 + nx * 2).toFixed(1)}" fill="${shColor}" stroke="${strokeMain}" stroke-width="2.4"/>
+      <circle cx="${shRX}" cy="110" r="${(13 - nx * 2).toFixed(1)}" fill="${shColor}" stroke="${strokeMain}" stroke-width="2.4"/>
+
+      <!-- 颈部 -->
+      <rect x="${88 + nx * 10}" y="82" width="24" height="26" rx="10" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.4"/>
+
+      <!-- 耳朵 (近大远小) -->
+      <ellipse cx="${earL}" cy="${60 + Number(headY)}" rx="${(6 * Number(earScaleL)).toFixed(1)}" ry="9" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.4"/>
+      <ellipse cx="${earR}" cy="${60 + Number(headY)}" rx="${(6 * Number(earScaleR)).toFixed(1)}" ry="9" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.4"/>
+
+      <!-- 头部与鸭舌帽 (Shapelax 3D 转向核心) -->
+      <g transform="translate(${headX}, ${headY})">
+        <rect x="68" y="26" width="64" height="62" rx="30" fill="#130b1c" stroke="${strokeMain}" stroke-width="2.8"/>
+        <!-- 帽子顶部 & 帽檐偏移 -->
+        <path d="M 67 44 C 67 20 133 20 133 44 Z" fill="#f0abfc" stroke="${strokeMain}" stroke-width="2.4"/>
+        <path d="M ${66 + nx * 10} 44 Q ${100 + nx * 14} ${36 + ny * 4} ${134 + nx * 10} 44" fill="none" stroke="${strokeMain}" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- 眼睛与微笑随视角移动 -->
+        <g transform="translate(${faceShiftX}, ${faceShiftY})">
+          <line x1="87" y1="56" x2="87" y2="63" stroke="${strokeMain}" stroke-width="3" stroke-linecap="round"/>
+          <line x1="113" y1="56" x2="113" y2="63" stroke="${strokeMain}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 93 72 Q 100 78 108 72" fill="none" stroke="#f0abfc" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+  `;
+}
+
+function renderSplashData() {
+  const split = getActiveSplit();
+  const { totalSets, doneSets, volume } = calcVolume(split);
+  const level = getTodayCarbLevel();
+  const meta = getCarbMeta(level);
+  const m = state.carbPlan.macros[level];
+
+  const dateEl = document.getElementById('splashDateLabel');
+  if (dateEl) dateEl.textContent = formatDateCN();
+
+  const pillsEl = document.getElementById('splashSplitPills');
+  if (pillsEl) {
+    pillsEl.innerHTML = state.templates
+      .map((tpl) => `<button class="splash-split-pill ${tpl.id === state.activeSplitId ? 'active' : ''}" data-sid="${tpl.id}">${escapeHtml(tpl.name)}</button>`)
+      .join('');
+    pillsEl.querySelectorAll('.splash-split-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeSplitId = btn.dataset.sid;
+        saveState();
+        render();
+      });
+    });
+  }
+
+  const titleEl = document.getElementById('splashMissionTitle');
+  const metricEl = document.getElementById('splashDotMetric');
+  const subEl = document.getElementById('splashMissionSub');
+  if (titleEl) titleEl.textContent = `今日 · ${split.name}训练`;
+  if (metricEl) metricEl.textContent = `${doneSets}/${totalSets}`;
+  if (subEl) subEl.textContent = `动作 ${split.exercises.length} · 容量 ${volume} kg · ${meta.label} ${m.c}g`;
+}
+
+function startSplashAnimLoop() {
+  cancelAnimationFrame(splashRafId);
+  let t = 0;
+  function frame() {
+    if (!splashOpen) return;
+    t += 0.025;
+    // 无外部输入时带微弱呼吸漂移，有鼠标或陀螺仪时平滑阻尼跟随
+    const idleX = Math.sin(t) * 0.16;
+    const idleY = Math.cos(t * 0.8) * 0.1;
+    const goalX = Math.abs(tiltTargetX) > 0.01 ? tiltTargetX : idleX;
+    const goalY = Math.abs(tiltTargetY) > 0.01 ? tiltTargetY : idleY;
+
+    tiltCurX += (goalX - tiltCurX) * 0.12;
+    tiltCurY += (goalY - tiltCurY) * 0.12;
+
+    const wrap = document.getElementById('splash3dWrap');
+    const amb = document.querySelector('.splash-ambient');
+    const figBox = document.getElementById('splashFigureBox');
+
+    if (wrap) {
+      wrap.style.transform = `rotateY(${(tiltCurX * 16).toFixed(2)}deg) rotateX(${(-tiltCurY * 12).toFixed(2)}deg)`;
+    }
+    if (amb) {
+      amb.style.transform = `translate3d(${(-tiltCurX * 18).toFixed(1)}px, ${(-tiltCurY * 14).toFixed(1)}px, 0)`;
+    }
+    if (figBox) {
+      const parts = Array.from(new Set(getActiveSplit().exercises.map((e) => e.bodyPart)));
+      figBox.innerHTML = buildSplashCharacterSvg(parts, tiltCurX, tiltCurY);
+    }
+    splashRafId = requestAnimationFrame(frame);
+  }
+  splashRafId = requestAnimationFrame(frame);
+}
+
+function openSplashView() {
+  const overlay = document.getElementById('splashView');
+  if (!overlay) return;
+  splashOpen = true;
+  overlay.classList.remove('hidden', 'closing');
+  document.body.classList.add('splash-active');
+  renderSplashData();
+  startSplashAnimLoop();
+}
+
+function closeSplashView() {
+  const overlay = document.getElementById('splashView');
+  if (!overlay || !splashOpen) return;
+  splashOpen = false;
+  cancelAnimationFrame(splashRafId);
+  overlay.classList.add('closing');
+  document.body.classList.remove('splash-active');
+  setTimeout(() => {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('closing');
+  }, 520);
+}
+
+function handleDeviceOrientation(e) {
+  if (e.gamma === null || e.beta === null) return;
+  gyroActive = true;
+  tiltTargetX = Math.max(-1, Math.min(1, e.gamma / 30));
+  tiltTargetY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+}
+
+const splashEl = document.getElementById('splashView');
+if (splashEl) {
+  splashEl.addEventListener('pointermove', (e) => {
+    if (gyroActive && e.pointerType === 'touch') return;
+    const r = splashEl.getBoundingClientRect();
+    tiltTargetX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    tiltTargetY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+  });
+  splashEl.addEventListener('pointerleave', () => {
+    if (!gyroActive) {
+      tiltTargetX = 0;
+      tiltTargetY = 0;
+    }
+  });
+}
+
+document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashView);
+
+document.getElementById('btnSplashGyro')?.addEventListener('click', async () => {
+  const btn = document.getElementById('btnSplashGyro');
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const perm = await DeviceOrientationEvent.requestPermission();
+      if (perm === 'granted') {
+        window.addEventListener('deviceorientation', handleDeviceOrientation);
+        if (btn) btn.textContent = '✦ 陀螺仪已开启';
+        showToast('已开启手机 3D 体感，倾斜手机试试！');
+      } else {
+        showToast('未授权传感器，可用手指划动预览 3D');
+      }
+    } catch (err) {
+      showToast('传感器请求失败，可用手指划动预览');
+    }
+  } else if ('DeviceOrientationEvent' in window) {
+    window.addEventListener('deviceorientation', handleDeviceOrientation);
+    if (btn) btn.textContent = '✦ 体感已开启';
+    showToast('移动鼠标或倾斜手机即可触发 3D 形变');
+  }
+});
+
+// 安卓或支持免授权的设备默认挂上监听
+if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+  window.addEventListener('deviceorientation', handleDeviceOrientation);
+}
+
 render();
 updateCloudUI();
+startSplashAnimLoop();
 if (isCloudLoggedIn() && navigator.onLine) syncWithCloud('auto');
