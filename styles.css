@@ -1891,19 +1891,38 @@ body.splash-active .app-shell {
   white-space: nowrap;
 }
 
-/* 巨型旋转刻度盘舞台 (Rico Supply Dial 风格) */
+/* 巨型旋转刻度盘舞台 (60/120fps GPU 加速 + 大字号) */
 .dial-stage {
   position: relative;
   flex: 1;
-  min-height: 290px;
-  margin: 6px -18px;
+  min-height: 310px;
+  margin: 4px -18px;
   overflow: hidden;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.dial-stage::before,
+.dial-stage::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 54px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.dial-stage::before {
+  top: 0;
+  background: linear-gradient(to bottom, #000000 10%, transparent);
+}
+
+.dial-stage::after {
+  bottom: 0;
+  background: linear-gradient(to top, #000000 10%, transparent);
 }
 
 .dial-stage:active {
@@ -1912,20 +1931,19 @@ body.splash-active .app-shell {
 
 .dial-pointer {
   position: absolute;
-  right: 222px;
+  right: 204px;
   top: 50%;
-  width: 30px;
-  height: 2px;
+  width: 32px;
+  height: 2.5px;
   transform: translateY(-50%);
-  background: linear-gradient(90deg, rgba(163, 230, 53, 0.1), #a3e635);
-  box-shadow: 0 0 12px rgba(163, 230, 53, 0.7);
+  background: #a3e635;
   z-index: 4;
   pointer-events: none;
 }
 
 .dial-pivot {
   position: absolute;
-  right: -230px;
+  right: -245px;
   top: 50%;
   width: 0;
   height: 0;
@@ -1953,8 +1971,8 @@ body.splash-active .app-shell {
 
 .dial-tick.major {
   width: 28px;
-  height: 1.5px;
-  background: rgba(255, 255, 255, 0.52);
+  height: 2px;
+  background: rgba(163, 230, 53, 0.72);
 }
 
 .dial-spoke {
@@ -1964,27 +1982,27 @@ body.splash-active .app-shell {
   width: 0;
   height: 0;
   will-change: opacity;
-  transition: opacity 0.1s linear;
 }
 
 .dial-spoke-label {
   position: absolute;
   left: 0;
   top: 0;
-  width: 96px;
+  width: 114px;
   text-align: right;
-  font-family: 'TrebuchetMS', sans-serif;
-  font-size: 10px;
-  letter-spacing: 1.4px;
+  font-family: 'TrebuchetMS', 'DreamHanSans', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
-  transform: translate(-588px, -50%);
+  color: rgba(255, 255, 255, 0.68);
+  transform: translate3d(-612px, -50%, 0);
   pointer-events: none;
   white-space: nowrap;
 }
 
 .dial-spoke.active .dial-spoke-label {
   color: #a3e635;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1992,18 +2010,56 @@ body.splash-active .app-shell {
   position: absolute;
   left: 0;
   top: 0;
-  width: 146px;
-  transform: translate(-388px, -50%);
+  width: 174px;
+  transform: translate3d(-372px, -50%, 0);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   cursor: pointer;
-  transition: transform 0.22s ease, filter 0.22s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .dial-spoke.active .dial-sticker {
-  transform: translate(-392px, -50%) scale(1.08);
-  filter: drop-shadow(0 0 18px rgba(163, 230, 53, 0.26));
+  transform: translate3d(-372px, -50%, 0) scale(1.18);
+}
+
+.dial-medallion {
+  width: 114px;
+  height: 114px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.dial-medallion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(14, 14, 18, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+  font-family: 'TrebuchetMS', 'DreamHanSans', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.dial-spoke.active .dial-medallion-pill {
+  background: #a3e635;
+  border-color: #a3e635;
+  color: #09090b;
+}
+
+.dial-medallion-pill .dot-num {
+  font-size: 14px;
 }
 
 .dial-badge-pill {
@@ -2114,19 +2170,20 @@ body.splash-active .app-shell {
 }
 
 .splash-mission-title {
-  font-size: 15px;
-  color: rgba(255, 255, 255, 0.94);
+  font-size: 18px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.96);
 }
 
 .splash-dot-metric {
-  font-size: 36px;
+  font-size: 42px;
   line-height: 1;
   color: #a3e635;
 }
 
 .splash-mission-sub {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.66);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
   margin-top: 4px;
 }
 

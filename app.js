@@ -2286,7 +2286,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ==========================================
-// 全屏开屏旋转刻度盘舞台 (零传感器权限弹窗)
+// 全屏开屏旋转刻度盘舞台 (60/120fps 优化 + 塔罗圆盘徽章)
 // ==========================================
 let splashOpen = true;
 let wheelAngleDeg = 0;
@@ -2295,19 +2295,22 @@ let wheelSnapTarget = 0;
 let wheelDragging = false;
 let wheelMovedDist = 0;
 let splashRafId = null;
-let dialSpokeCount = 12;
-let dialStepDeg = 30;
+let dialSpokeCount = 8;
+let dialStepDeg = 45;
 let lastSnappedSpokeIdx = -1;
 let dialBuiltSignature = '';
+let cachedPivotEl = null;
+let cachedSpokeEls = [];
+let pendingMainSync = false;
 
-function getDialSplitMeta(tpl, idx) {
+function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { en: 'CHEST · 胸', style: 'pill', label: 'CHEST' };
-  if (n.includes('背')) return { en: 'BACK · 背', style: 'solid', label: 'BACK' };
-  if (n.includes('肩')) return { en: 'SHOULDER · 肩', style: 'disc', label: 'SHOULDER' };
-  if (n.includes('臂') || n.includes('腿')) return { en: 'ARMS & LEGS', style: 'stamp', label: 'ARMS·LEGS' };
-  const styles = ['pill', 'solid', 'disc', 'stamp'];
-  return { en: `${n}`, style: styles[idx % styles.length], label: n.slice(0, 8) };
+  if (n.includes('胸')) return { en: 'CHEST · 胸', label: '胸训练', img: './assets/tarot-chest.webp' };
+  if (n.includes('背')) return { en: 'BACK · 背', label: '背训练', img: './assets/tarot-back.webp' };
+  if (n.includes('肩')) return { en: 'SHOULDER · 肩', label: '肩训练', img: './assets/tarot-shoulder.webp' };
+  if (n.includes('臂') || n.includes('腿')) return { en: 'ARMS · LEGS', label: '手臂+腿', img: './assets/tarot-arms.webp' };
+  const imgs = ['./assets/tarot-chest.webp', './assets/tarot-back.webp', './assets/tarot-shoulder.webp', './assets/tarot-arms.webp'];
+  return { en: n, label: n, img: imgs[n.length % imgs.length] };
 }
 
 function buildDialGeometry() {
@@ -2316,12 +2319,11 @@ function buildDialGeometry() {
   if (!ticksEl || !spokesEl) return;
 
   if (!ticksEl.childElementCount) {
-    const ticksHtml = Array.from({ length: 60 }, (_, i) => {
-      const deg = i * 6;
-      const isMajor = i % 5 === 0;
-      return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-482px, -50%)"></div>`;
+    ticksEl.innerHTML = Array.from({ length: 72 }, (_, i) => {
+      const deg = i * 5;
+      const isMajor = i % 9 === 0;
+      return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-486px, -50%)"></div>`;
     }).join('');
-    ticksEl.innerHTML = ticksHtml;
   }
 
   const tpls = state.templates;
@@ -2329,39 +2331,32 @@ function buildDialGeometry() {
   if (sig === dialBuiltSignature && spokesEl.childElementCount > 0) return;
   dialBuiltSignature = sig;
 
-  const count = Math.max(12, Math.ceil(12 / Math.max(1, tpls.length)) * tpls.length);
+  const count = Math.max(8, Math.ceil(8 / Math.max(1, tpls.length)) * tpls.length);
   dialSpokeCount = count;
   dialStepDeg = 360 / count;
 
   spokesEl.innerHTML = Array.from({ length: count }, (_, i) => {
     const tpl = tpls[i % tpls.length];
-    const meta = getDialSplitMeta(tpl, i % tpls.length);
+    const meta = getDialSplitMeta(tpl);
     const { totalSets, doneSets } = calcVolume(tpl);
     const deg = i * dialStepDeg;
-
-    let badgeHtml = '';
-    if (meta.style === 'pill') {
-      badgeHtml = `<div class="dial-badge-pill"><span>${escapeHtml(meta.label)}</span><span class="dot-num" style="font-size:13px;opacity:.85;">${doneSets}/${totalSets}</span></div>`;
-    } else if (meta.style === 'solid') {
-      badgeHtml = `
-        <div class="dial-badge-solid">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6l8-2 8 2-3 9-5 5-5-5-3-9z"/></svg>
-          <span>${escapeHtml(meta.label)} · ${doneSets}/${totalSets}</span>
-        </div>
-      `;
-    } else if (meta.style === 'disc') {
-      badgeHtml = `<div class="dial-badge-disc"><span class="dot-num">${doneSets}/${totalSets}</span><span>${escapeHtml(meta.label)}</span></div>`;
-    } else {
-      badgeHtml = `<div class="dial-badge-stamp"><span>${escapeHtml(meta.label)}</span><span class="dot-num">${doneSets}/${totalSets}</span></div>`;
-    }
 
     return `
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
         <span class="dial-spoke-label">${escapeHtml(meta.en)}</span>
-        <div class="dial-sticker">${badgeHtml}</div>
+        <div class="dial-sticker">
+          <img class="dial-medallion" src="${meta.img}" alt="${escapeHtml(meta.label)}" draggable="false" />
+          <div class="dial-medallion-pill">
+            <span>${escapeHtml(meta.label)}</span>
+            <span class="dot-num">${doneSets}/${totalSets}</span>
+          </div>
+        </div>
       </div>
     `;
   }).join('');
+
+  cachedPivotEl = document.getElementById('dialPivot');
+  cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
 }
 
 function getNearestSpokeIndex(angleDeg) {
@@ -2369,35 +2364,56 @@ function getNearestSpokeIndex(angleDeg) {
   return ((rawIdx % dialSpokeCount) + dialSpokeCount) % dialSpokeCount;
 }
 
-function updateDialVisuals() {
-  const pivot = document.getElementById('dialPivot');
-  const spokes = document.querySelectorAll('#dialSpokes .dial-spoke');
-  if (!pivot || !spokes.length) return;
+function updateSplashMissionText(split) {
+  const { totalSets, doneSets, volume } = calcVolume(split);
+  const level = getTodayCarbLevel();
+  const meta = getCarbMeta(level);
+  const m = state.carbPlan.macros[level];
 
-  pivot.style.transform = `rotate(${wheelAngleDeg.toFixed(2)}deg)`;
+  const topCarbEl = document.getElementById('splashTopCarbTag');
+  const titleEl = document.getElementById('splashMissionTitle');
+  const metricEl = document.getElementById('splashDotMetric');
+  const subEl = document.getElementById('splashMissionSub');
+  if (topCarbEl) topCarbEl.textContent = `${meta.label} · ${m.c}g`;
+  if (titleEl) titleEl.textContent = `今日 · ${split.name}训练`;
+  if (metricEl) metricEl.textContent = `${doneSets}/${totalSets}`;
+  if (subEl) subEl.textContent = `动作 ${split.exercises.length} · 容量 ${volume} kg · ${meta.label} ${m.c}g`;
+}
+
+function updateDialVisuals() {
+  if (!cachedPivotEl || !cachedSpokeEls.length) return;
+
+  cachedPivotEl.style.transform = `rotate3d(0, 0, 1, ${wheelAngleDeg.toFixed(2)}deg)`;
   const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
 
-  spokes.forEach((el, i) => {
+  for (let i = 0; i < cachedSpokeEls.length; i++) {
+    const el = cachedSpokeEls[i];
     const spokeDeg = i * dialStepDeg;
     const rel = (((spokeDeg + wheelAngleDeg) % 360) + 540) % 360 - 180;
     const absRel = Math.abs(rel);
-    const op = Math.max(0.12, Math.min(1, 1 - (absRel / 78) * 0.88));
-    el.style.opacity = op.toFixed(3);
-    el.classList.toggle('active', i === activeIdx);
-  });
+    const op = absRel > 95 ? 0.08 : Math.max(0.14, 1 - (absRel / 88) * 0.86);
+    el.style.opacity = op.toFixed(2);
+    if (i === activeIdx) el.classList.add('active');
+    else el.classList.remove('active');
+  }
 
   if (activeIdx !== lastSnappedSpokeIdx) {
     lastSnappedSpokeIdx = activeIdx;
-    const activeEl = spokes[activeIdx];
+    const activeEl = cachedSpokeEls[activeIdx];
     const sid = activeEl && activeEl.dataset.sid;
     if (sid && sid !== state.activeSplitId) {
       state.activeSplitId = sid;
-      saveState();
-      render();
-    } else {
-      renderSplashData();
+      pendingMainSync = true;
+      updateSplashMissionText(getActiveSplit());
     }
   }
+}
+
+function flushMainSyncIfNeeded() {
+  if (!pendingMainSync) return;
+  pendingMainSync = false;
+  saveState();
+  render();
 }
 
 function alignDialToActiveSplit(animateIntro = false) {
@@ -2407,56 +2423,49 @@ function alignDialToActiveSplit(animateIntro = false) {
   wheelSnapTarget = target;
   wheelVel = 0;
   lastSnappedSpokeIdx = idx;
-  if (animateIntro) {
-    wheelAngleDeg = target + 42;
-  } else {
-    wheelAngleDeg = target;
-  }
+  wheelAngleDeg = animateIntro ? target + 38 : target;
   updateDialVisuals();
 }
 
 function renderSplashData() {
   buildDialGeometry();
-  const split = getActiveSplit();
-  const { totalSets, doneSets, volume } = calcVolume(split);
-  const level = getTodayCarbLevel();
-  const meta = getCarbMeta(level);
-  const m = state.carbPlan.macros[level];
-
   const dateEl = document.getElementById('splashDateLabel');
   if (dateEl) dateEl.textContent = formatDateCN();
-
-  const topCarbEl = document.getElementById('splashTopCarbTag');
-  if (topCarbEl) topCarbEl.textContent = `${meta.label} · ${m.c}g`;
-
-  const titleEl = document.getElementById('splashMissionTitle');
-  const metricEl = document.getElementById('splashDotMetric');
-  const subEl = document.getElementById('splashMissionSub');
-  if (titleEl) titleEl.textContent = `今日 · ${split.name}训练`;
-  if (metricEl) metricEl.textContent = `${doneSets}/${totalSets}`;
-  if (subEl) subEl.textContent = `动作 ${split.exercises.length} · 容量 ${volume} kg · ${meta.label} ${m.c}g`;
+  updateSplashMissionText(getActiveSplit());
 }
 
-function startSplashAnimLoop() {
-  cancelAnimationFrame(splashRafId);
+function ensureSplashLoopRunning() {
+  if (splashRafId !== null || !splashOpen) return;
   function frame() {
-    if (!splashOpen) return;
+    if (!splashOpen) {
+      splashRafId = null;
+      return;
+    }
+    let moving = wheelDragging;
     if (!wheelDragging) {
-      if (Math.abs(wheelVel) > 0.22) {
+      if (Math.abs(wheelVel) > 0.18) {
         wheelAngleDeg += wheelVel;
-        wheelVel *= 0.9;
+        wheelVel *= 0.91;
         wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
+        moving = true;
       } else if (wheelSnapTarget !== null) {
         const diff = wheelSnapTarget - wheelAngleDeg;
         if (Math.abs(diff) > 0.08) {
-          wheelAngleDeg += diff * 0.16;
+          wheelAngleDeg += diff * 0.18;
+          moving = true;
         } else {
           wheelAngleDeg = wheelSnapTarget;
+          wheelVel = 0;
         }
       }
     }
     updateDialVisuals();
-    splashRafId = requestAnimationFrame(frame);
+    if (moving) {
+      splashRafId = requestAnimationFrame(frame);
+    } else {
+      splashRafId = null;
+      flushMainSyncIfNeeded();
+    }
   }
   splashRafId = requestAnimationFrame(frame);
 }
@@ -2469,14 +2478,18 @@ function openSplashView() {
   document.body.classList.add('splash-active');
   alignDialToActiveSplit(true);
   renderSplashData();
-  startSplashAnimLoop();
+  ensureSplashLoopRunning();
 }
 
 function closeSplashView() {
   const overlay = document.getElementById('splashView');
   if (!overlay || !splashOpen) return;
   splashOpen = false;
-  cancelAnimationFrame(splashRafId);
+  if (splashRafId !== null) {
+    cancelAnimationFrame(splashRafId);
+    splashRafId = null;
+  }
+  flushMainSyncIfNeeded();
   overlay.classList.add('closing');
   document.body.classList.remove('splash-active');
   setTimeout(() => {
@@ -2496,6 +2509,7 @@ if (dialStageEl) {
     wheelVel = 0;
     wheelSnapTarget = null;
     dialStageEl.setPointerCapture?.(e.pointerId);
+    ensureSplashLoopRunning();
   });
 
   dialStageEl.addEventListener('pointermove', (e) => {
@@ -2503,7 +2517,7 @@ if (dialStageEl) {
     const dy = e.clientY - lastY;
     lastY = e.clientY;
     wheelMovedDist += Math.abs(dy);
-    const step = -dy * 0.28;
+    const step = -dy * 0.34;
     wheelAngleDeg += step;
     wheelVel = step * 0.85;
   });
@@ -2526,10 +2540,12 @@ if (dialStageEl) {
         const base = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
         wheelSnapTarget = base - diffSteps * dialStepDeg;
         wheelVel = 0;
+        ensureSplashLoopRunning();
         return;
       }
     }
     wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
+    ensureSplashLoopRunning();
   };
 
   dialStageEl.addEventListener('pointerup', finishDialDrag);
@@ -2540,6 +2556,7 @@ if (dialStageEl) {
     const base = wheelSnapTarget !== null ? wheelSnapTarget : Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
     wheelSnapTarget = base + dir * dialStepDeg;
     wheelVel = 0;
+    ensureSplashLoopRunning();
   }, { passive: false });
 }
 
@@ -2548,5 +2565,5 @@ document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashVie
 render();
 updateCloudUI();
 alignDialToActiveSplit(true);
-startSplashAnimLoop();
+ensureSplashLoopRunning();
 if (isCloudLoggedIn() && navigator.onLine) syncWithCloud('auto');
