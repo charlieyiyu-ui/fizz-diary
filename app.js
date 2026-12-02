@@ -2346,10 +2346,6 @@ function buildDialGeometry() {
         <span class="dial-spoke-label">${escapeHtml(meta.en)}</span>
         <div class="dial-sticker">
           <img class="dial-medallion" src="${meta.img}" alt="${escapeHtml(meta.label)}" draggable="false" />
-          <div class="dial-medallion-pill">
-            <span>${escapeHtml(meta.label)}</span>
-            <span class="dot-num">${doneSets}/${totalSets}</span>
-          </div>
         </div>
       </div>
     `;

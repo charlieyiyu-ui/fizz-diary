@@ -1,7 +1,15 @@
 @font-face {
-  font-family: "FizzScript";
-  src: url("./fizz-script.ttf") format("truetype");
-  font-weight: 400;
+  font-family: "BrandScript";
+  src: url("./brand-script.woff2") format("woff2");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BrandCaps";
+  src: url("./brand-caps.woff2") format("woff2");
+  font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
@@ -128,20 +136,21 @@ h1, h2, h3, strong {
 }
 
 .brand-script {
-  font-family: "FizzScript", "456-CAI978", cursive;
+  font-family: "BrandScript", Georgia, serif;
   font-size: 27px;
-  font-weight: 400;
-  font-style: normal;
+  font-weight: 600;
+  font-style: italic;
   line-height: 1;
-  margin-right: 6px;
+  margin-right: 8px;
+  color: #ffffff;
 }
 
 .brand-caps {
-  font-family: "TrebuchetMS", sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.7px;
-  color: rgba(255, 255, 255, 0.9);
+  font-family: "BrandCaps", "TrebuchetMS", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+  color: #a3e635;
 }
 
 .app-subtitle {
@@ -2002,7 +2011,7 @@ body.splash-active .app-shell {
 
 .dial-spoke.active .dial-spoke-label {
   color: #a3e635;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -2013,22 +2022,20 @@ body.splash-active .app-shell {
   width: 150px;
   transform: translate3d(-373px, -50%, 0);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.44s cubic-bezier(0.34, 1.65, 0.64, 1);
   will-change: transform;
 }
 
 .dial-spoke.active .dial-sticker {
-  transform: translate3d(-373px, -50%, 0) scale(1.15);
+  transform: translate3d(-373px, -50%, 0) scale(1.22);
 }
 
 .dial-medallion {
-  width: 108px;
-  height: 108px;
+  width: 114px;
+  height: 114px;
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -2036,30 +2043,14 @@ body.splash-active .app-shell {
   -webkit-user-drag: none;
 }
 
-.dial-medallion-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(14, 14, 18, 0.92);
-  border: 1.5px solid rgba(255, 255, 255, 0.32);
-  color: #ffffff;
-  font-family: 'TrebuchetMS', 'DreamHanSans', sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  white-space: nowrap;
+.dial-spoke.active .dial-medallion {
+  animation: medallionSpring 0.44s cubic-bezier(0.34, 1.65, 0.64, 1);
 }
 
-.dial-spoke.active .dial-medallion-pill {
-  background: #a3e635;
-  border-color: #a3e635;
-  color: #09090b;
-}
-
-.dial-medallion-pill .dot-num {
-  font-size: 14px;
+@keyframes medallionSpring {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
 }
 
 .dial-badge-pill {
