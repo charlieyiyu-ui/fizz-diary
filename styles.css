@@ -1981,19 +1981,6 @@ body.splash-active .app-shell {
   cursor: grabbing;
 }
 
-.dial-pointer {
-  position: absolute;
-  right: 204px;
-  top: 50%;
-  width: 28px;
-  height: 3px;
-  transform: translateY(-50%);
-  background: #F57B2C;
-  border: 1px solid #141414;
-  z-index: 4;
-  pointer-events: none;
-}
-
 .dial-pivot {
   position: absolute;
   right: -190px;
