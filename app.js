@@ -2652,7 +2652,6 @@ function buildDialGeometry() {
   });
   dialVideosPlaying = false;
   lastVideoActiveIdx = -1;
-  if (splashOpen) setDialVideosSpinning(true);
 }
 
 function setDialVideosSpinning(forcePlay = false) {
@@ -2792,7 +2791,7 @@ function alignDialToActiveSplit(animateIntro = false) {
   lastSnappedSpokeIdx = idx;
   wheelAngleDeg = animateIntro ? target + 38 : target;
   updateDialVisuals();
-  if (splashOpen) setDialVideosSpinning(true);
+  if (splashOpen && !animateIntro) setDialVideosSpinning(true);
 }
 
 function renderSplashData() {
@@ -2828,11 +2827,11 @@ function ensureSplashLoopRunning() {
       }
     }
     updateDialVisuals();
-    setDialVideosSpinning();
     if (moving) {
       splashRafId = requestAnimationFrame(frame);
     } else {
       splashRafId = null;
+      setDialVideosSpinning();
       flushMainSyncIfNeeded();
     }
   }
@@ -2880,7 +2879,6 @@ if (dialStageEl) {
     wheelSnapTarget = null;
     dialStageEl.setPointerCapture?.(e.pointerId);
     document.getElementById('dialSwipeTip')?.classList.add('hidden-tip');
-    setDialVideosSpinning(true);
     ensureSplashLoopRunning();
   });
 
@@ -2917,15 +2915,11 @@ if (dialStageEl) {
       }
     }
     wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
-    setDialVideosSpinning(true);
     ensureSplashLoopRunning();
   };
 
   dialStageEl.addEventListener('pointerup', finishDialDrag);
   dialStageEl.addEventListener('pointercancel', finishDialDrag);
-  dialStageEl.addEventListener('touchend', () => {
-    setDialVideosSpinning(true);
-  }, { passive: true });
   dialStageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
     const dir = e.deltaY > 0 ? 1 : -1;

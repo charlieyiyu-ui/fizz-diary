@@ -2275,7 +2275,6 @@ body.splash-active .app-shell {
 .dial-medallion-poster {
   position: relative;
   z-index: 1;
-  background: #F5E6CC;
 }
 
 .dial-medallion-anim {
@@ -2283,12 +2282,11 @@ body.splash-active .app-shell {
   top: 0;
   left: 0;
   z-index: 2;
-  opacity: 0;
-  transition: opacity 0.16s ease;
+  display: none;
 }
 
 .dial-medallion-anim.is-anim-ready {
-  opacity: 1;
+  display: block;
 }
 
 .dial-spoke.active .dial-medallion-wrap {

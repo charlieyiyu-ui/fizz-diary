@@ -1,30 +1,19 @@
-const CACHE_NAME = 'gym-log-v43';
-const ASSETS = [
+const CACHE_NAME = 'gym-log-v44';
+const ASSET_CACHE = 'gym-log-assets-v1';
+const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=43',
-  './app.js?v=43',
-  './assets/splash-bg.webp',
-  './assets/tarot-chest.webp',
-  './assets/tarot-back.webp',
-  './assets/tarot-shoulder.webp',
-  './assets/tarot-arms.webp',
-  './assets/tarot-legs.webp',
-  './fizz-script.ttf',
-  './brand-evo.woff2',
-  './brand-diary.woff2',
-  './trebuc.woff2',
-  './trebuc-bold.woff2',
-  './dream-han-w9.woff2',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  './styles.css?v=44',
+  './app.js?v=44'
 ];
+
+function isStaticAsset(url) {
+  return /\.(?:webp|woff2|ttf|png|svg|mp4)(?:\?.*)?$/i.test(url);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );
   self.skipWaiting();
 });
@@ -32,7 +21,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== ASSET_CACHE)
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
@@ -40,6 +33,25 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = event.request.url;
+
+  if (isStaticAsset(reqUrl)) {
+    event.respondWith(
+      caches.open(ASSET_CACHE).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((res) => {
+            if (res && res.status === 200) {
+              cache.put(event.request, res.clone());
+            }
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(event.request)
       .then((res) => {
