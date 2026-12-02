@@ -2399,6 +2399,11 @@ body.splash-active .app-shell {
   gap: 10px;
 }
 
+.splash-mission-row > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
 .splash-mission-title {
   font-size: 18px;
   font-weight: 700;

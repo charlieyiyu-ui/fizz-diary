@@ -2515,6 +2515,7 @@ let cachedPivotEl = null;
 let cachedSpokeEls = [];
 let cachedVideoEls = [];
 let dialVideosPlaying = false;
+let lastVideoActiveIdx = -1;
 let pendingMainSync = false;
 
 function getDialSplitMeta(tpl) {
@@ -2599,11 +2600,14 @@ function buildDialGeometry() {
     });
   });
   dialVideosPlaying = false;
+  lastVideoActiveIdx = -1;
   if (splashOpen) setDialVideosSpinning(true);
 }
 
 function setDialVideosSpinning(forcePlay = false) {
-  const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
+  const activeIdx = splashOpen ? getNearestSpokeIndex(wheelAngleDeg) : -1;
+  if (!forcePlay && activeIdx === lastVideoActiveIdx) return;
+  lastVideoActiveIdx = activeIdx;
   for (let i = 0; i < cachedVideoEls.length; i++) {
     const v = cachedVideoEls[i];
     const isActive = splashOpen && i === activeIdx;
@@ -2628,6 +2632,18 @@ function setDialVideosSpinning(forcePlay = false) {
   }
 }
 
+function getSplitLastTrainedDays(split) {
+  if (!split || !Array.isArray(state.history) || !state.history.length) return null;
+  const hit = state.history.find((h) => h && h.splitName === split.name);
+  if (!hit || !hit.dateKey) return null;
+  const [hy, hm, hd] = String(hit.dateKey).split('-').map(Number);
+  if (!hy || !hm || !hd) return null;
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const hitUtc = Date.UTC(hy, hm - 1, hd);
+  return Math.max(0, Math.round((todayUtc - hitUtc) / 86400000));
+}
+
 function getNearestSpokeIndex(angleDeg) {
   const rawIdx = Math.round(-angleDeg / dialStepDeg);
   return ((rawIdx % dialSpokeCount) + dialSpokeCount) % dialSpokeCount;
@@ -2638,6 +2654,7 @@ function updateSplashMissionText(split) {
   const level = getTodayCarbLevel();
   const m = state.carbPlan.macros[level];
   const dialMeta = getDialSplitMeta(split);
+  const daysAgo = getSplitLastTrainedDays(split);
 
   const cnEl = document.getElementById('dialReadoutCn');
   const enEl = document.getElementById('dialReadoutEn');
@@ -2648,12 +2665,29 @@ function updateSplashMissionText(split) {
 
   if (cnEl) cnEl.textContent = dialMeta.cn;
   if (enEl) enEl.textContent = dialMeta.en;
-  if (titleEl) titleEl.textContent = `已完成 ${doneSets} / ${totalSets} 组`;
-  if (metricEl) metricEl.textContent = `${doneSets}/${totalSets}`;
+  if (titleEl) {
+    if (doneSets > 0) {
+      titleEl.textContent = `进行中 · 已练 ${doneSets} / ${totalSets} 组`;
+    } else if (daysAgo === 0) {
+      titleEl.textContent = `今天已练过${dialMeta.cn}`;
+    } else if (daysAgo === 1) {
+      titleEl.textContent = `距离上次${dialMeta.cn} 1 天`;
+    } else if (daysAgo !== null) {
+      titleEl.textContent = `距离上次${dialMeta.cn}已 ${daysAgo} 天`;
+    } else {
+      titleEl.textContent = `本周待练 · ${dialMeta.cn}计划`;
+    }
+  }
+  if (metricEl) {
+    if (doneSets > 0) metricEl.textContent = `${doneSets}/${totalSets}`;
+    else if (daysAgo === 0) metricEl.textContent = '今日';
+    else if (daysAgo !== null) metricEl.textContent = `${daysAgo}d`;
+    else metricEl.textContent = `${totalSets}组`;
+  }
   if (subEl) {
-    subEl.textContent = volume > 0
+    subEl.textContent = doneSets > 0 && volume > 0
       ? `共 ${split.exercises.length} 个动作 · 已推 ${volume} kg · 碳水目标 ${m.c} g`
-      : `共 ${split.exercises.length} 个动作 · 碳水目标 ${m.c} g`;
+      : `共 ${split.exercises.length} 个动作 · ${totalSets} 组 · 碳水目标 ${m.c} g`;
   }
   if (enterTextEl) {
     if (doneSets === 0) enterTextEl.textContent = `开始${dialMeta.cn}训练`;
