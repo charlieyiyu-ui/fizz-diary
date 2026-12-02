@@ -2631,7 +2631,7 @@ function buildDialGeometry() {
         <div class="dial-sticker">
           <div class="dial-medallion-wrap"${bgStyle}>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
-            <canvas class="dial-medallion-canvas" width="220" height="220" data-sprite="${meta.sprite}"></canvas>
+            <canvas class="dial-medallion-canvas" width="180" height="180" data-sprite="${meta.sprite}"></canvas>
           </div>
         </div>
       </div>
@@ -2659,9 +2659,9 @@ function stopDialSpriteLoop() {
 function drawDialSpriteFrame(canvas, img, frameIdx) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const cols = 6;
-  const tile = 220;
-  const f = frameIdx % 36;
+  const cols = 5;
+  const tile = 180;
+  const f = frameIdx % 25;
   const sx = (f % cols) * tile;
   const sy = Math.floor(f / cols) * tile;
   ctx.clearRect(0, 0, tile, tile);
@@ -2717,9 +2717,9 @@ function setDialVideosSpinning(forcePlay = false) {
         stopDialSpriteLoop();
         return;
       }
-      dialSpriteFrame = (dialSpriteFrame + 1) % 36;
+      dialSpriteFrame = (dialSpriteFrame + 1) % 25;
       drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
-    }, 95);
+    }, 115);
   });
 }
 
@@ -2832,6 +2832,11 @@ function alignDialToActiveSplit(animateIntro = false) {
   lastSnappedSpokeIdx = idx;
   wheelAngleDeg = animateIntro ? target + 38 : target;
   updateDialVisuals();
+  // 立即预热当前目标部位的雪碧图，无需等开屏入场动画结束再开始下载
+  const targetCanvas = cachedVideoEls[idx];
+  if (targetCanvas && targetCanvas.dataset.sprite) {
+    loadDialSprite(targetCanvas.dataset.sprite, () => {});
+  }
   if (splashOpen && !animateIntro) setDialVideosSpinning(true);
 }
 

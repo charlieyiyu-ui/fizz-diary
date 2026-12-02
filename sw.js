@@ -1,14 +1,18 @@
-const CACHE_NAME = 'gym-log-v45';
-const ASSET_CACHE = 'gym-log-assets-v1';
+const CACHE_NAME = 'gym-log-v46';
+const ASSET_CACHE = 'gym-log-assets-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=45',
-  './app.js?v=45'
+  './styles.css?v=46',
+  './app.js?v=46'
 ];
 
 function isStaticAsset(url) {
   return /\.(?:webp|woff2|ttf|png|svg|mp4)(?:\?.*)?$/i.test(url);
+}
+
+function isVersionedShell(url) {
+  return /\.(?:css|js)\?v=\d+$/i.test(url);
 }
 
 self.addEventListener('install', (event) => {
@@ -52,8 +56,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (isVersionedShell(reqUrl)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((res) => {
+            if (res && res.status === 200) {
+              cache.put(event.request, res.clone());
+            }
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request, { cache: 'no-cache' })
+    fetch(event.request)
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
