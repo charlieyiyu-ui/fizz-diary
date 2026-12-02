@@ -2580,20 +2580,20 @@ let pendingMainSync = false;
 
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' };
-  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' };
-  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' };
-  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: './assets/tarot-legs.mp4', poster: './assets/tarot-legs.webp' };
-  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' };
+  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', anim: './assets/tarot-chest-anim.webp', poster: './assets/tarot-chest.webp' };
+  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', anim: './assets/tarot-back-anim.webp', poster: './assets/tarot-back.webp' };
+  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', anim: './assets/tarot-shoulder-anim.webp', poster: './assets/tarot-shoulder.webp' };
+  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', anim: './assets/tarot-legs-anim.webp', poster: './assets/tarot-legs.webp' };
+  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', anim: './assets/tarot-arms-anim.webp', poster: './assets/tarot-arms.webp' };
   const fallbacks = [
-    { video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' },
-    { video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' },
-    { video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' },
-    { video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' },
-    { video: './assets/tarot-legs.mp4', poster: './assets/tarot-legs.webp' }
+    { anim: './assets/tarot-chest-anim.webp', poster: './assets/tarot-chest.webp' },
+    { anim: './assets/tarot-back-anim.webp', poster: './assets/tarot-back.webp' },
+    { anim: './assets/tarot-shoulder-anim.webp', poster: './assets/tarot-shoulder.webp' },
+    { anim: './assets/tarot-arms-anim.webp', poster: './assets/tarot-arms.webp' },
+    { anim: './assets/tarot-legs-anim.webp', poster: './assets/tarot-legs.webp' }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
-  return { cn: n, en: n.toUpperCase(), label: n, video: pick.video, poster: pick.poster };
+  return { cn: n, en: n.toUpperCase(), label: n, anim: pick.anim, poster: pick.poster };
 }
 
 function buildDialGeometry() {
@@ -2630,8 +2630,8 @@ function buildDialGeometry() {
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
         <div class="dial-sticker">
           <div class="dial-medallion-wrap"${bgStyle}>
-            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="metadata"></video>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
+            <img class="dial-medallion-anim" data-anim="${meta.anim}" alt="" draggable="false" />
           </div>
         </div>
       </div>
@@ -2640,23 +2640,13 @@ function buildDialGeometry() {
 
   cachedPivotEl = document.getElementById('dialPivot');
   cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
-  cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-video'));
-  cachedVideoEls.forEach((v) => {
-    v.muted = true;
-    v.defaultMuted = true;
-    const wrap = v.closest('.dial-medallion-wrap');
-    const markPlaying = () => {
-      if (splashOpen && v.classList.contains('is-active') && !v.paused && v.currentTime > 0) {
-        v.classList.add('is-playing');
+  cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-anim'));
+  cachedVideoEls.forEach((img) => {
+    img.addEventListener('load', () => {
+      if (splashOpen && img.classList.contains('is-active') && img.getAttribute('src')) {
+        img.classList.add('is-anim-ready');
+        const wrap = img.closest('.dial-medallion-wrap');
         if (wrap) wrap.classList.add('is-video-playing');
-      }
-    };
-    v.addEventListener('playing', markPlaying);
-    v.addEventListener('timeupdate', markPlaying);
-    v.addEventListener('canplay', () => {
-      if (splashOpen && v.classList.contains('is-active') && v.paused) {
-        const p = v.play();
-        if (p && p.catch) p.catch(() => {});
       }
     });
   });
@@ -2665,62 +2655,30 @@ function buildDialGeometry() {
   if (splashOpen) setDialVideosSpinning(true);
 }
 
-function unlockDialVideosOnGesture() {
-  if (!splashOpen || !cachedVideoEls.length) return;
-  const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
-  for (let i = 0; i < cachedVideoEls.length; i++) {
-    const v = cachedVideoEls[i];
-    if (i === activeIdx || v.dataset.unlocked === '1') continue;
-    v.muted = true;
-    v.defaultMuted = true;
-    try {
-      const p = v.play();
-      if (p && p.then) {
-        p.then(() => {
-          v.dataset.unlocked = '1';
-          if (!v.classList.contains('is-active')) {
-            v.pause();
-          }
-        }).catch(() => {});
-      }
-    } catch (_) {}
-  }
-}
-
 function setDialVideosSpinning(forcePlay = false) {
   const activeIdx = splashOpen ? getNearestSpokeIndex(wheelAngleDeg) : -1;
   if (!forcePlay && activeIdx === lastVideoActiveIdx) return;
   lastVideoActiveIdx = activeIdx;
   for (let i = 0; i < cachedVideoEls.length; i++) {
-    const v = cachedVideoEls[i];
-    const wrap = v.closest('.dial-medallion-wrap');
+    const img = cachedVideoEls[i];
+    const wrap = img.closest('.dial-medallion-wrap');
     const isActive = splashOpen && i === activeIdx;
     if (isActive) {
-      v.muted = true;
-      v.defaultMuted = true;
-      v.autoplay = true;
-      if (v.preload !== 'auto') v.preload = 'auto';
-      v.classList.add('is-active');
-      if (v.readyState >= 2 && !v.paused && v.currentTime > 0) {
-        v.classList.add('is-playing');
+      img.classList.add('is-active');
+      const targetSrc = img.dataset.anim;
+      if (targetSrc && img.getAttribute('src') !== targetSrc) {
+        img.classList.remove('is-anim-ready');
+        if (wrap) wrap.classList.remove('is-video-playing');
+        img.src = targetSrc;
+      }
+      if (img.complete && img.naturalWidth > 0) {
+        img.classList.add('is-anim-ready');
         if (wrap) wrap.classList.add('is-video-playing');
       }
-      if (forcePlay || v.paused) {
-        const p = v.play();
-        if (p && p.then) {
-          p.then(() => {
-            v.dataset.unlocked = '1';
-          }).catch(() => {
-            v.classList.remove('is-playing');
-            if (wrap) wrap.classList.remove('is-video-playing');
-          });
-        }
-      }
     } else {
-      v.autoplay = false;
-      v.classList.remove('is-active', 'is-playing');
+      img.classList.remove('is-active', 'is-anim-ready');
       if (wrap) wrap.classList.remove('is-video-playing');
-      if (!v.paused) v.pause();
+      if (img.hasAttribute('src')) img.removeAttribute('src');
     }
   }
 }
@@ -2922,7 +2880,6 @@ if (dialStageEl) {
     wheelSnapTarget = null;
     dialStageEl.setPointerCapture?.(e.pointerId);
     document.getElementById('dialSwipeTip')?.classList.add('hidden-tip');
-    unlockDialVideosOnGesture();
     setDialVideosSpinning(true);
     ensureSplashLoopRunning();
   });
@@ -2960,7 +2917,6 @@ if (dialStageEl) {
       }
     }
     wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
-    unlockDialVideosOnGesture();
     setDialVideosSpinning(true);
     ensureSplashLoopRunning();
   };
@@ -2968,15 +2924,8 @@ if (dialStageEl) {
   dialStageEl.addEventListener('pointerup', finishDialDrag);
   dialStageEl.addEventListener('pointercancel', finishDialDrag);
   dialStageEl.addEventListener('touchend', () => {
-    unlockDialVideosOnGesture();
     setDialVideosSpinning(true);
   }, { passive: true });
-  document.addEventListener('touchend', () => {
-    if (splashOpen) {
-      unlockDialVideosOnGesture();
-      setDialVideosSpinning(true);
-    }
-  }, { once: true, passive: true });
   dialStageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
     const dir = e.deltaY > 0 ? 1 : -1;

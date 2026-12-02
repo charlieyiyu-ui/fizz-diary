@@ -2261,7 +2261,7 @@ body.splash-active .app-shell {
 }
 
 .dial-medallion-poster,
-.dial-medallion-video {
+.dial-medallion-anim {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2274,22 +2274,20 @@ body.splash-active .app-shell {
 
 .dial-medallion-poster {
   position: relative;
-  z-index: 2;
+  z-index: 1;
   background: #F5E6CC;
-  transform: scale(1.09) translateZ(0);
-  transition: opacity 0.16s ease;
 }
 
-.dial-medallion-wrap.is-video-playing .dial-medallion-poster {
-  opacity: 0;
-}
-
-.dial-medallion-video {
+.dial-medallion-anim {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 1;
-  display: block;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.dial-medallion-anim.is-anim-ready {
   opacity: 1;
 }
 
