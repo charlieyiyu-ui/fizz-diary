@@ -2301,16 +2301,24 @@ let lastSnappedSpokeIdx = -1;
 let dialBuiltSignature = '';
 let cachedPivotEl = null;
 let cachedSpokeEls = [];
+let cachedVideoEls = [];
+let dialVideosPlaying = false;
 let pendingMainSync = false;
 
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { en: 'CHEST · 胸', label: '胸训练', img: './assets/tarot-chest.webp' };
-  if (n.includes('背')) return { en: 'BACK · 背', label: '背训练', img: './assets/tarot-back.webp' };
-  if (n.includes('肩')) return { en: 'SHOULDER · 肩', label: '肩训练', img: './assets/tarot-shoulder.webp' };
-  if (n.includes('臂') || n.includes('腿')) return { en: 'ARMS · LEGS', label: '手臂+腿', img: './assets/tarot-arms.webp' };
-  const imgs = ['./assets/tarot-chest.webp', './assets/tarot-back.webp', './assets/tarot-shoulder.webp', './assets/tarot-arms.webp'];
-  return { en: n, label: n, img: imgs[n.length % imgs.length] };
+  if (n.includes('胸')) return { en: 'CHEST · 胸', label: '胸训练', video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' };
+  if (n.includes('背')) return { en: 'BACK · 背', label: '背训练', video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' };
+  if (n.includes('肩')) return { en: 'SHOULDER · 肩', label: '肩训练', video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' };
+  if (n.includes('臂') || n.includes('腿')) return { en: 'ARMS · LEGS', label: '手臂+腿', video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' };
+  const fallbacks = [
+    { video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' },
+    { video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' },
+    { video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' },
+    { video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' }
+  ];
+  const pick = fallbacks[n.length % fallbacks.length];
+  return { en: n, label: n, video: pick.video, poster: pick.poster };
 }
 
 function buildDialGeometry() {
@@ -2345,7 +2353,9 @@ function buildDialGeometry() {
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
         <span class="dial-spoke-label">${escapeHtml(meta.en)}</span>
         <div class="dial-sticker">
-          <img class="dial-medallion" src="${meta.img}" alt="${escapeHtml(meta.label)}" draggable="false" />
+          <div class="dial-medallion-wrap">
+            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="auto"></video>
+          </div>
         </div>
       </div>
     `;
@@ -2353,6 +2363,22 @@ function buildDialGeometry() {
 
   cachedPivotEl = document.getElementById('dialPivot');
   cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
+  cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-video'));
+  dialVideosPlaying = false;
+}
+
+function setDialVideosSpinning(spinning) {
+  if (dialVideosPlaying === spinning) return;
+  dialVideosPlaying = spinning;
+  for (let i = 0; i < cachedVideoEls.length; i++) {
+    const v = cachedVideoEls[i];
+    if (spinning) {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      v.pause();
+    }
+  }
 }
 
 function getNearestSpokeIndex(angleDeg) {
@@ -2456,6 +2482,7 @@ function ensureSplashLoopRunning() {
       }
     }
     updateDialVisuals();
+    setDialVideosSpinning(moving);
     if (moving) {
       splashRafId = requestAnimationFrame(frame);
     } else {
@@ -2481,6 +2508,7 @@ function closeSplashView() {
   const overlay = document.getElementById('splashView');
   if (!overlay || !splashOpen) return;
   splashOpen = false;
+  setDialVideosSpinning(false);
   if (splashRafId !== null) {
     cancelAnimationFrame(splashRafId);
     splashRafId = null;
