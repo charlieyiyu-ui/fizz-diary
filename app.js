@@ -102,15 +102,23 @@ const DEFAULT_TEMPLATES = [
     ]
   },
   {
-    id: 'arms_legs',
-    name: '手臂+腿',
+    id: 'arms',
+    name: '手臂',
     exercises: [
-      { id: 'ex_al1', name: '倒蹬腿举 / 深蹲', bodyPart: '腿', targetReps: '8-12', restSec: 120, unilateral: false, note: '先练腿再练手臂，留足体力', sets: makeSets(4, false, 'warmup') },
-      { id: 'ex_al2', name: '坐姿腿屈伸 / 弯举', bodyPart: '腿', targetReps: '12-15', restSec: 75, unilateral: false, note: '控制顶点收缩', sets: makeSets(3, false) },
-      { id: 'ex_al3', name: '绳索过顶臂屈伸', bodyPart: '三头', targetReps: '10-15', restSec: 60, unilateral: false, note: '大臂固定，充分拉伸三头长头', sets: makeSets(3, false) },
-      { id: 'ex_al4', name: '直杆绳索下压', bodyPart: '三头', targetReps: '12-15', restSec: 60, unilateral: false, note: '大臂夹紧两侧，只动前臂', sets: makeSets(3, false) },
-      { id: 'ex_al5', name: '杠铃弯举', bodyPart: '二头', targetReps: '8-12', restSec: 90, unilateral: false, note: '标准杆 20kg + 配重片填总重', sets: makeSets(3, false) },
-      { id: 'ex_al6', name: '哑铃锤式弯举', bodyPart: '二头', targetReps: '10-15', restSec: 60, unilateral: true, note: '弱侧先做，增强手臂厚度', sets: makeSets(3, true) }
+      { id: 'ex_a1', name: '绳索过顶臂屈伸', bodyPart: '三头', targetReps: '10-15', restSec: 60, unilateral: false, note: '大臂固定，充分拉伸三头长头', sets: makeSets(3, false, 'warmup') },
+      { id: 'ex_a2', name: '直杆绳索下压', bodyPart: '三头', targetReps: '12-15', restSec: 60, unilateral: false, note: '大臂夹紧两侧，只动前臂', sets: makeSets(3, false) },
+      { id: 'ex_a3', name: '杠铃弯举', bodyPart: '二头', targetReps: '8-12', restSec: 90, unilateral: false, note: '标准杆 20kg + 配重片填总重', sets: makeSets(3, false) },
+      { id: 'ex_a4', name: '哑铃锤式弯举', bodyPart: '二头', targetReps: '10-15', restSec: 60, unilateral: true, note: '弱侧先做，增强手臂厚度', sets: makeSets(3, true) }
+    ]
+  },
+  {
+    id: 'legs',
+    name: '腿',
+    exercises: [
+      { id: 'ex_l1', name: '杠铃深蹲', bodyPart: '腿', targetReps: '6-10', restSec: 120, unilateral: false, note: '核心收紧，下蹲至大腿平行地面', sets: makeSets(4, false, 'warmup') },
+      { id: 'ex_l2', name: '倒蹬腿举', bodyPart: '腿', targetReps: '10-12', restSec: 120, unilateral: false, note: '下放不过度卷尾椎', sets: makeSets(4, false) },
+      { id: 'ex_l3', name: '坐姿腿屈伸', bodyPart: '腿', targetReps: '12-15', restSec: 60, unilateral: false, note: '股四头孤立，顶端停半秒', sets: makeSets(3, false) },
+      { id: 'ex_l4', name: '俯卧腿弯举', bodyPart: '腿', targetReps: '12-15', restSec: 60, unilateral: false, note: '髋部贴紧垫子练腘绳肌', sets: makeSets(3, false) }
     ]
   }
 ];
@@ -169,6 +177,23 @@ function normalizeState(parsed) {
   if (parsed.carbPlan.autoBySplit === undefined) parsed.carbPlan.autoBySplit = true;
   if (!parsed.updatedAt) parsed.updatedAt = 0;
   if (parsed.ownerUserId === undefined) parsed.ownerUserId = '';
+
+  // 将旧版合并的「手臂+腿」自动拆分为「手臂」与独立「腿」
+  if (Array.isArray(parsed.templates)) {
+    const combIdx = parsed.templates.findIndex((t) => t.id === 'arms_legs' || t.name === '手臂+腿');
+    if (combIdx !== -1) {
+      const comb = parsed.templates[combIdx];
+      const legExs = (comb.exercises || []).filter((e) => e.bodyPart === '腿');
+      const armExs = (comb.exercises || []).filter((e) => e.bodyPart !== '腿');
+      const defaultLegs = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES.find((t) => t.id === 'legs').exercises));
+      const defaultArms = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES.find((t) => t.id === 'arms').exercises));
+      const armsSplit = { id: 'arms', name: '手臂', exercises: armExs.length ? armExs : defaultArms };
+      const legsSplit = { id: 'legs', name: '腿', exercises: legExs.length >= 2 ? legExs : defaultLegs };
+      const hasLegs = parsed.templates.some((t) => t.name === '腿' || t.id === 'legs');
+      parsed.templates.splice(combIdx, 1, armsSplit, ...(hasLegs ? [] : [legsSplit]));
+      if (parsed.activeSplitId === 'arms_legs') parsed.activeSplitId = 'arms';
+    }
+  }
   return parsed;
 }
 
@@ -2310,12 +2335,14 @@ function getDialSplitMeta(tpl) {
   if (n.includes('胸')) return { en: 'CHEST · 胸', label: '胸训练', video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' };
   if (n.includes('背')) return { en: 'BACK · 背', label: '背训练', video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' };
   if (n.includes('肩')) return { en: 'SHOULDER · 肩', label: '肩训练', video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' };
-  if (n.includes('臂') || n.includes('腿')) return { en: 'ARMS · LEGS', label: '手臂+腿', video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' };
+  if (n.includes('腿')) return { en: 'LEGS · 腿', label: '腿训练', video: './assets/tarot-legs.mp4#t=0.05', poster: '' };
+  if (n.includes('臂')) return { en: 'ARMS · 手臂', label: '手臂训练', video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' };
   const fallbacks = [
     { video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' },
     { video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' },
     { video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' },
-    { video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' }
+    { video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' },
+    { video: './assets/tarot-legs.mp4#t=0.05', poster: '' }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
   return { en: n, label: n, video: pick.video, poster: pick.poster };
@@ -2326,14 +2353,6 @@ function buildDialGeometry() {
   const spokesEl = document.getElementById('dialSpokes');
   if (!ticksEl || !spokesEl) return;
 
-  if (!ticksEl.childElementCount) {
-    ticksEl.innerHTML = Array.from({ length: 72 }, (_, i) => {
-      const deg = i * 5;
-      const isMajor = i % 9 === 0;
-      return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-426px, -50%)"></div>`;
-    }).join('');
-  }
-
   const tpls = state.templates;
   const sig = tpls.map((t) => `${t.id}:${t.name}:${calcVolume(t).doneSets}/${calcVolume(t).totalSets}`).join('|');
   if (sig === dialBuiltSignature && spokesEl.childElementCount > 0) return;
@@ -2343,18 +2362,27 @@ function buildDialGeometry() {
   dialSpokeCount = count;
   dialStepDeg = 360 / count;
 
+  const ticksPerSpoke = 8;
+  const totalTicks = count * ticksPerSpoke;
+  const tickStep = 360 / totalTicks;
+  ticksEl.innerHTML = Array.from({ length: totalTicks }, (_, i) => {
+    const deg = i * tickStep;
+    const isMajor = i % ticksPerSpoke === 0;
+    return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-426px, -50%)"></div>`;
+  }).join('');
+
   spokesEl.innerHTML = Array.from({ length: count }, (_, i) => {
     const tpl = tpls[i % tpls.length];
     const meta = getDialSplitMeta(tpl);
-    const { totalSets, doneSets } = calcVolume(tpl);
     const deg = i * dialStepDeg;
+    const posterAttr = meta.poster ? ` poster="${meta.poster}"` : '';
 
     return `
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
         <span class="dial-spoke-label">${escapeHtml(meta.en)}</span>
         <div class="dial-sticker">
           <div class="dial-medallion-wrap">
-            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="auto"></video>
+            <video class="dial-medallion-video" src="${meta.video}"${posterAttr} muted playsinline webkit-playsinline loop preload="auto"></video>
           </div>
         </div>
       </div>
