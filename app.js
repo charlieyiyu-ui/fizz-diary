@@ -2286,103 +2286,137 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ==========================================
-// 全屏 3D 陀螺仪 & 360° 壮汉三视图互动开屏
+// 全屏开屏旋转刻度盘舞台 (零传感器权限弹窗)
 // ==========================================
 let splashOpen = true;
-let tiltTargetX = 0;
-let tiltTargetY = 0;
-let tiltCurX = 0;
-let tiltCurY = 0;
-let shakeScale = 1;
-let spinDeg = 0;
-let spinVel = 0;
-let spinSnapTarget = null;
-let dragPitch = 0;
-let gyroActive = false;
-let accelActive = false;
-let baseGamma = null;
-let baseBeta = null;
-let lastAgX = null;
-let lastAgY = null;
-let lastAgZ = null;
-let lastShakeAt = 0;
+let wheelAngleDeg = 0;
+let wheelVel = 0;
+let wheelSnapTarget = 0;
+let wheelDragging = false;
+let wheelMovedDist = 0;
 let splashRafId = null;
-let smLayers = null;
+let dialSpokeCount = 12;
+let dialStepDeg = 30;
+let lastSnappedSpokeIdx = -1;
+let dialBuiltSignature = '';
 
-function smoothstep(edge0, edge1, x) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
+function getDialSplitMeta(tpl, idx) {
+  const n = tpl.name || '';
+  if (n.includes('胸')) return { en: 'CHEST · 胸', style: 'pill', label: 'CHEST' };
+  if (n.includes('背')) return { en: 'BACK · 背', style: 'solid', label: 'BACK' };
+  if (n.includes('肩')) return { en: 'SHOULDER · 肩', style: 'disc', label: 'SHOULDER' };
+  if (n.includes('臂') || n.includes('腿')) return { en: 'ARMS & LEGS', style: 'stamp', label: 'ARMS·LEGS' };
+  const styles = ['pill', 'solid', 'disc', 'stamp'];
+  return { en: `${n}`, style: styles[idx % styles.length], label: n.slice(0, 8) };
 }
 
-function ensureSplashLayers() {
-  const figBox = document.getElementById('splashFigureBox');
-  if (!figBox) return null;
-  if (!smLayers || !figBox.contains(smLayers.front)) {
-    figBox.innerHTML = `
-      <div class="sm-ground-shadow"></div>
-      <img class="sm-view-layer sm-front" src="./assets/strongman-front.svg" alt="Strongman Front" draggable="false" />
-      <img class="sm-view-layer sm-side" src="./assets/strongman-side.svg" alt="Strongman Side" draggable="false" />
-      <img class="sm-view-layer sm-back" src="./assets/strongman-back.svg" alt="Strongman Back" draggable="false" />
-    `;
-    smLayers = {
-      shadow: figBox.querySelector('.sm-ground-shadow'),
-      front: figBox.querySelector('.sm-front'),
-      side: figBox.querySelector('.sm-side'),
-      back: figBox.querySelector('.sm-back')
-    };
+function buildDialGeometry() {
+  const ticksEl = document.getElementById('dialTicks');
+  const spokesEl = document.getElementById('dialSpokes');
+  if (!ticksEl || !spokesEl) return;
+
+  if (!ticksEl.childElementCount) {
+    const ticksHtml = Array.from({ length: 60 }, (_, i) => {
+      const deg = i * 6;
+      const isMajor = i % 5 === 0;
+      return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-482px, -50%)"></div>`;
+    }).join('');
+    ticksEl.innerHTML = ticksHtml;
   }
-  return smLayers;
+
+  const tpls = state.templates;
+  const sig = tpls.map((t) => `${t.id}:${t.name}:${calcVolume(t).doneSets}/${calcVolume(t).totalSets}`).join('|');
+  if (sig === dialBuiltSignature && spokesEl.childElementCount > 0) return;
+  dialBuiltSignature = sig;
+
+  const count = Math.max(12, Math.ceil(12 / Math.max(1, tpls.length)) * tpls.length);
+  dialSpokeCount = count;
+  dialStepDeg = 360 / count;
+
+  spokesEl.innerHTML = Array.from({ length: count }, (_, i) => {
+    const tpl = tpls[i % tpls.length];
+    const meta = getDialSplitMeta(tpl, i % tpls.length);
+    const { totalSets, doneSets } = calcVolume(tpl);
+    const deg = i * dialStepDeg;
+
+    let badgeHtml = '';
+    if (meta.style === 'pill') {
+      badgeHtml = `<div class="dial-badge-pill"><span>${escapeHtml(meta.label)}</span><span class="dot-num" style="font-size:13px;opacity:.85;">${doneSets}/${totalSets}</span></div>`;
+    } else if (meta.style === 'solid') {
+      badgeHtml = `
+        <div class="dial-badge-solid">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6l8-2 8 2-3 9-5 5-5-5-3-9z"/></svg>
+          <span>${escapeHtml(meta.label)} · ${doneSets}/${totalSets}</span>
+        </div>
+      `;
+    } else if (meta.style === 'disc') {
+      badgeHtml = `<div class="dial-badge-disc"><span class="dot-num">${doneSets}/${totalSets}</span><span>${escapeHtml(meta.label)}</span></div>`;
+    } else {
+      badgeHtml = `<div class="dial-badge-stamp"><span>${escapeHtml(meta.label)}</span><span class="dot-num">${doneSets}/${totalSets}</span></div>`;
+    }
+
+    return `
+      <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
+        <span class="dial-spoke-label">${escapeHtml(meta.en)}</span>
+        <div class="dial-sticker">${badgeHtml}</div>
+      </div>
+    `;
+  }).join('');
 }
 
-function updateStrongman3D(yawDeg, pitchDeg) {
-  const layers = ensureSplashLayers();
-  if (!layers) return;
+function getNearestSpokeIndex(angleDeg) {
+  const rawIdx = Math.round(-angleDeg / dialStepDeg);
+  return ((rawIdx % dialSpokeCount) + dialSpokeCount) % dialSpokeCount;
+}
 
-  const a = ((yawDeg % 360) + 540) % 360 - 180; // [-180, 180]
-  const absA = Math.abs(a);
+function updateDialVisuals() {
+  const pivot = document.getElementById('dialPivot');
+  const spokes = document.querySelectorAll('#dialSpokes .dial-spoke');
+  if (!pivot || !spokes.length) return;
 
-  const wF = 1 - smoothstep(28, 72, absA);
-  const wS = smoothstep(20, 56, absA) * (1 - smoothstep(124, 160, absA));
-  const wB = smoothstep(106, 148, absA);
+  pivot.style.transform = `rotate(${wheelAngleDeg.toFixed(2)}deg)`;
+  const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
 
-  const weights = [
-    { key: 'front', w: wF, el: layers.front },
-    { key: 'side', w: wS, el: layers.side },
-    { key: 'back', w: wB, el: layers.back }
-  ];
-  weights.sort((x, y) => y.w - x.w);
-  const dom = weights[0];
-
-  weights.forEach((item, idx) => {
-    if (idx === 0) {
-      item.el.style.zIndex = '1';
-      item.el.style.opacity = '1';
-    } else if (item.w > 0.02 && dom.w > 0) {
-      item.el.style.zIndex = '2';
-      item.el.style.opacity = (item.w / (item.w + dom.w)).toFixed(3);
-    } else {
-      item.el.style.zIndex = '0';
-      item.el.style.opacity = '0';
-    }
+  spokes.forEach((el, i) => {
+    const spokeDeg = i * dialStepDeg;
+    const rel = (((spokeDeg + wheelAngleDeg) % 360) + 540) % 360 - 180;
+    const absRel = Math.abs(rel);
+    const op = Math.max(0.12, Math.min(1, 1 - (absRel / 78) * 0.88));
+    el.style.opacity = op.toFixed(3);
+    el.classList.toggle('active', i === activeIdx);
   });
 
-  const rx = (-pitchDeg * 0.35).toFixed(1);
-  layers.front.style.transform = `perspective(900px) rotateY(${(a * 0.42).toFixed(1)}deg) rotateX(${rx}deg)`;
-
-  const sideSign = a >= 0 ? -1 : 1;
-  const sideTiltY = ((a >= 0 ? 1 : -1) * (absA - 90) * 0.34).toFixed(1);
-  layers.side.style.transform = `perspective(900px) rotateY(${sideTiltY}deg) rotateX(${rx}deg) scaleX(${sideSign})`;
-
-  const backDelta = a >= 0 ? a - 180 : a + 180;
-  layers.back.style.transform = `perspective(900px) rotateY(${(backDelta * 0.42).toFixed(1)}deg) rotateX(${rx}deg)`;
-
-  if (layers.shadow) {
-    const sx = (1 - Math.sin((absA * Math.PI) / 180) * 0.18).toFixed(2);
-    layers.shadow.style.transform = `translateX(-50%) rotateX(72deg) scaleX(${sx})`;
+  if (activeIdx !== lastSnappedSpokeIdx) {
+    lastSnappedSpokeIdx = activeIdx;
+    const activeEl = spokes[activeIdx];
+    const sid = activeEl && activeEl.dataset.sid;
+    if (sid && sid !== state.activeSplitId) {
+      state.activeSplitId = sid;
+      saveState();
+      render();
+    } else {
+      renderSplashData();
+    }
   }
+}
+
+function alignDialToActiveSplit(animateIntro = false) {
+  buildDialGeometry();
+  const idx = Math.max(0, state.templates.findIndex((t) => t.id === state.activeSplitId));
+  const target = -(idx * dialStepDeg);
+  wheelSnapTarget = target;
+  wheelVel = 0;
+  lastSnappedSpokeIdx = idx;
+  if (animateIntro) {
+    wheelAngleDeg = target + 42;
+  } else {
+    wheelAngleDeg = target;
+  }
+  updateDialVisuals();
 }
 
 function renderSplashData() {
+  buildDialGeometry();
   const split = getActiveSplit();
   const { totalSets, doneSets, volume } = calcVolume(split);
   const level = getTodayCarbLevel();
@@ -2392,19 +2426,8 @@ function renderSplashData() {
   const dateEl = document.getElementById('splashDateLabel');
   if (dateEl) dateEl.textContent = formatDateCN();
 
-  const pillsEl = document.getElementById('splashSplitPills');
-  if (pillsEl) {
-    pillsEl.innerHTML = state.templates
-      .map((tpl) => `<button class="splash-split-pill ${tpl.id === state.activeSplitId ? 'active' : ''}" data-sid="${tpl.id}">${escapeHtml(tpl.name)}</button>`)
-      .join('');
-    pillsEl.querySelectorAll('.splash-split-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.activeSplitId = btn.dataset.sid;
-        saveState();
-        render();
-      });
-    });
-  }
+  const topCarbEl = document.getElementById('splashTopCarbTag');
+  if (topCarbEl) topCarbEl.textContent = `${meta.label} · ${m.c}g`;
 
   const titleEl = document.getElementById('splashMissionTitle');
   const metricEl = document.getElementById('splashDotMetric');
@@ -2416,53 +2439,23 @@ function renderSplashData() {
 
 function startSplashAnimLoop() {
   cancelAnimationFrame(splashRafId);
-  ensureSplashLayers();
-  let t = 0;
   function frame() {
     if (!splashOpen) return;
-    t += 0.025;
-    const idleX = Math.sin(t) * 0.14;
-    const idleY = Math.cos(t * 0.8) * 0.08;
-    const hasSensorOrPointer = Math.abs(tiltTargetX) > 0.01 || Math.abs(tiltTargetY) > 0.01 || gyroActive || accelActive;
-    const goalX = hasSensorOrPointer ? tiltTargetX : idleX;
-    const goalY = hasSensorOrPointer ? tiltTargetY : idleY;
-
-    tiltCurX += (goalX - tiltCurX) * 0.16;
-    tiltCurY += (goalY - tiltCurY) * 0.16;
-    shakeScale += (1 - shakeScale) * 0.12;
-    dragPitch += (0 - dragPitch) * 0.14;
-
-    if (spinSnapTarget !== null) {
-      const diff = spinSnapTarget - spinDeg;
-      spinDeg += diff * 0.14;
-      if (Math.abs(diff) < 0.25) {
-        spinDeg = spinSnapTarget;
-        spinSnapTarget = null;
+    if (!wheelDragging) {
+      if (Math.abs(wheelVel) > 0.22) {
+        wheelAngleDeg += wheelVel;
+        wheelVel *= 0.9;
+        wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
+      } else if (wheelSnapTarget !== null) {
+        const diff = wheelSnapTarget - wheelAngleDeg;
+        if (Math.abs(diff) > 0.08) {
+          wheelAngleDeg += diff * 0.16;
+        } else {
+          wheelAngleDeg = wheelSnapTarget;
+        }
       }
-    } else if (Math.abs(spinVel) > 0.02) {
-      spinDeg += spinVel;
-      spinVel *= 0.93;
     }
-
-    const wrap = document.getElementById('splash3dWrap');
-    const amb = document.querySelector('.splash-ambient');
-    const figBox = document.getElementById('splashFigureBox');
-
-    if (wrap) {
-      wrap.style.transform = `scale(${shakeScale.toFixed(3)}) rotateY(${(tiltCurX * 14).toFixed(2)}deg) rotateX(${(-tiltCurY * 10).toFixed(2)}deg)`;
-    }
-    if (amb) {
-      amb.style.transform = `translate3d(${(-tiltCurX * 26).toFixed(1)}px, ${(-tiltCurY * 18).toFixed(1)}px, 0)`;
-    }
-    if (figBox) {
-      const bobY = (Math.sin(t * 1.4) * 3).toFixed(1);
-      figBox.style.transform = `translateZ(26px) translateY(${bobY}px)`;
-    }
-
-    const totalYaw = spinDeg + tiltCurX * 72;
-    const totalPitch = tiltCurY * 22 + dragPitch;
-    updateStrongman3D(totalYaw, totalPitch);
-
+    updateDialVisuals();
     splashRafId = requestAnimationFrame(frame);
   }
   splashRafId = requestAnimationFrame(frame);
@@ -2474,6 +2467,7 @@ function openSplashView() {
   splashOpen = true;
   overlay.classList.remove('hidden', 'closing');
   document.body.classList.add('splash-active');
+  alignDialToActiveSplit(true);
   renderSplashData();
   startSplashAnimLoop();
 }
@@ -2491,204 +2485,68 @@ function closeSplashView() {
   }, 520);
 }
 
-function markSensorLive(labelText) {
-  const btn = document.getElementById('btnSplashGyro');
-  const hint = document.getElementById('splashGyroHint');
-  if (btn) btn.textContent = labelText;
-  if (hint) hint.textContent = '✦ 左右滑转 / 倾斜 / 摇晃手机均可 3D 旋转';
-}
+const dialStageEl = document.getElementById('dialStage');
+if (dialStageEl) {
+  let lastY = 0;
 
-function triggerStrongmanShakeImpulse(dir = 1) {
-  const now = Date.now();
-  if (now - lastShakeAt < 220) return;
-  lastShakeAt = now;
-  shakeScale = 1.13;
-  spinSnapTarget = null;
-  spinVel = Math.max(-18, Math.min(18, spinVel + dir * 10.5));
-}
+  dialStageEl.addEventListener('pointerdown', (e) => {
+    wheelDragging = true;
+    lastY = e.clientY;
+    wheelMovedDist = 0;
+    wheelVel = 0;
+    wheelSnapTarget = null;
+    dialStageEl.setPointerCapture?.(e.pointerId);
+  });
 
-function handleDeviceOrientation(e) {
-  if (e.gamma === null || e.beta === null) return;
-  if (!gyroActive) {
-    gyroActive = true;
-    baseGamma = e.gamma;
-    baseBeta = e.beta;
-    markSensorLive('● 陀螺仪运行中');
-  }
-  const dg = e.gamma - baseGamma;
-  const db = e.beta - baseBeta;
-  tiltTargetX = Math.max(-1.25, Math.min(1.25, dg / 22));
-  tiltTargetY = Math.max(-1, Math.min(1, db / 20));
-}
+  dialStageEl.addEventListener('pointermove', (e) => {
+    if (!wheelDragging) return;
+    const dy = e.clientY - lastY;
+    lastY = e.clientY;
+    wheelMovedDist += Math.abs(dy);
+    const step = -dy * 0.28;
+    wheelAngleDeg += step;
+    wheelVel = step * 0.85;
+  });
 
-function handleDeviceMotion(e) {
-  const acc = e.acceleration;
-  const ag = e.accelerationIncludingGravity;
-  let shook = false;
-  let shakeDir = 1;
-
-  if (acc && (acc.x !== null || acc.y !== null)) {
-    const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
-    if (mag > 4.2) {
-      shook = true;
-      shakeDir = (acc.x || 0) >= 0 ? 1 : -1;
-      if (!gyroActive) {
-        tiltTargetX = Math.max(-1.1, Math.min(1.1, (acc.x || 0) / 7));
-        tiltTargetY = Math.max(-1, Math.min(1, (acc.y || 0) / 7));
+  const finishDialDrag = (e) => {
+    if (!wheelDragging) return;
+    wheelDragging = false;
+    if (wheelMovedDist < 8) {
+      const spokeEl = e.target && e.target.closest ? e.target.closest('.dial-spoke') : null;
+      if (spokeEl) {
+        const idx = Number(spokeEl.dataset.spokeIdx);
+        const curIdx = getNearestSpokeIndex(wheelAngleDeg);
+        if (idx === curIdx) {
+          closeSplashView();
+          return;
+        }
+        let diffSteps = idx - curIdx;
+        if (diffSteps > dialSpokeCount / 2) diffSteps -= dialSpokeCount;
+        if (diffSteps < -dialSpokeCount / 2) diffSteps += dialSpokeCount;
+        const base = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
+        wheelSnapTarget = base - diffSteps * dialStepDeg;
+        wheelVel = 0;
+        return;
       }
     }
-  }
-
-  // 安卓/部分浏览器 e.acceleration 常为 null，改用重力加速度高频差分精准检测摇晃
-  if (ag && ag.x !== null && ag.y !== null) {
-    if (!accelActive && !gyroActive) {
-      accelActive = true;
-      markSensorLive('● 体感运行中');
-    }
-    const ax = ag.x || 0;
-    const ay = ag.y || 0;
-    const az = ag.z || 0;
-    if (lastAgX !== null) {
-      const dx = ax - lastAgX;
-      const dMag = Math.hypot(dx, ay - lastAgY, az - lastAgZ);
-      if (dMag > 5.8) {
-        shook = true;
-        shakeDir = dx >= 0 ? 1 : -1;
-      }
-    }
-    lastAgX = ax;
-    lastAgY = ay;
-    lastAgZ = az;
-
-    if (!gyroActive) {
-      tiltTargetX = Math.max(-1.2, Math.min(1.2, -ax / 4.8));
-      tiltTargetY = Math.max(-1, Math.min(1, (ay + 5) / 5));
-    }
-  }
-
-  if (shook) {
-    triggerStrongmanShakeImpulse(shakeDir);
-  }
-}
-
-async function activateMobileSensors(fromClick = false) {
-  const btn = document.getElementById('btnSplashGyro');
-  if (!window.isSecureContext) {
-    if (fromClick) showToast('传感器需要 HTTPS 网址才能开启，请用 github.io 打开');
-    return;
-  }
-
-  let granted = true;
-  const needOrientPerm = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
-  const needMotionPerm = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
-  if ((needOrientPerm || needMotionPerm) && !fromClick) return;
-
-  if (fromClick && (needOrientPerm || needMotionPerm)) {
-    try {
-      const reqs = [];
-      if (needOrientPerm) reqs.push(DeviceOrientationEvent.requestPermission().catch(() => 'denied'));
-      if (needMotionPerm) reqs.push(DeviceMotionEvent.requestPermission().catch(() => 'denied'));
-      const results = await Promise.all(reqs);
-      granted = results.some((r) => r === 'granted');
-    } catch (e) {
-      granted = false;
-    }
-  }
-
-  if (granted) {
-    baseGamma = null;
-    baseBeta = null;
-    window.addEventListener('deviceorientation', handleDeviceOrientation);
-    if ('ondeviceorientationabsolute' in window) {
-      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation);
-    }
-    window.addEventListener('devicemotion', handleDeviceMotion);
-    if (btn && fromClick) btn.textContent = '✦ 已开启 · 晃动试试';
-    if (fromClick) showToast('已开启 3D 体感！倾斜或摇晃手机试试');
-  } else if (fromClick) {
-    showToast('未获传感器权限，可用手指划动人物 360° 旋转');
-  }
-}
-
-const splashEl = document.getElementById('splashView');
-const splashWrapEl = document.getElementById('splash3dWrap');
-if (splashEl) {
-  splashEl.addEventListener('pointermove', (e) => {
-    if ((gyroActive || accelActive) || e.pointerType === 'touch') return;
-    const r = splashEl.getBoundingClientRect();
-    tiltTargetX = ((e.clientX - r.left) / r.width - 0.5) * 1.4;
-    tiltTargetY = ((e.clientY - r.top) / r.height - 0.5) * 1.4;
-  });
-  splashEl.addEventListener('pointerleave', () => {
-    if (!gyroActive && !accelActive) {
-      tiltTargetX = 0;
-      tiltTargetY = 0;
-    }
-  });
-}
-
-if (splashWrapEl) {
-  let dragging = false;
-  let startX = 0;
-  let lastX = 0;
-  let startY = 0;
-  let movedDist = 0;
-
-  splashWrapEl.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    startX = e.clientX;
-    lastX = e.clientX;
-    startY = e.clientY;
-    movedDist = 0;
-    spinSnapTarget = null;
-    spinVel = 0;
-    splashWrapEl.setPointerCapture?.(e.pointerId);
-  });
-
-  splashWrapEl.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - startY;
-    movedDist += Math.abs(dx);
-    lastX = e.clientX;
-    spinDeg += dx * 0.9;
-    spinVel = dx * 0.55;
-    dragPitch = Math.max(-24, Math.min(24, dy * 0.14));
-  });
-
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    if (movedDist < 8) {
-      if (!gyroActive && !accelActive) {
-        activateMobileSensors(true);
-      } else {
-        baseGamma = null;
-        baseBeta = null;
-        showToast('已重新校准握持角度');
-      }
-    }
+    wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
   };
-  splashWrapEl.addEventListener('pointerup', endDrag);
-  splashWrapEl.addEventListener('pointercancel', endDrag);
-}
 
-document.getElementById('btnFlipStrongman')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const base = spinSnapTarget !== null ? spinSnapTarget : Math.round(spinDeg / 90) * 90;
-  spinSnapTarget = base + 90;
-  spinVel = 0;
-});
+  dialStageEl.addEventListener('pointerup', finishDialDrag);
+  dialStageEl.addEventListener('pointercancel', finishDialDrag);
+  dialStageEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const dir = e.deltaY > 0 ? 1 : -1;
+    const base = wheelSnapTarget !== null ? wheelSnapTarget : Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
+    wheelSnapTarget = base + dir * dialStepDeg;
+    wheelVel = 0;
+  }, { passive: false });
+}
 
 document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashView);
-document.getElementById('btnSplashGyro')?.addEventListener('click', () => activateMobileSensors(true));
-
-// 安卓等免授权设备自动挂载陀螺仪与加速度计监听
-if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-  activateMobileSensors(false);
-}
 
 render();
 updateCloudUI();
+alignDialToActiveSplit(true);
 startSplashAnimLoop();
 if (isCloudLoggedIn() && navigator.onLine) syncWithCloud('auto');

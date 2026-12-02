@@ -10,46 +10,38 @@
   <title>Fizz's MYSTERIOUS DIARY</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body class="splash-active">
-  <!-- 全屏开屏 3D 交互主卡 -->
+  <!-- 全屏开屏转盘交互舞台 -->
   <section class="splash-overlay" id="splashView">
-    <div class="splash-ambient"></div>
     <div class="splash-stage" id="splashStage">
       <div class="splash-header">
         <div>
           <div class="brand-title"><span class="brand-script">Fizz's</span> <span class="lime brand-caps">MYSTERIOUS DIARY</span></div>
-          <div class="app-subtitle" id="splashDateLabel">12月1日 · 星期二</div>
+          <div class="app-subtitle" id="splashDateLabel">12月2日 · 星期二</div>
         </div>
-        <div class="splash-header-actions">
-          <button class="icon-pill-btn" id="btnFlipStrongman" title="360° 转身查看">↻ 转身</button>
-          <button class="icon-pill-btn" id="btnSplashGyro" title="开启体感 3D">✦ 3D 体感</button>
-        </div>
+        <div class="dial-top-tag" id="splashTopCarbTag">中碳日</div>
       </div>
 
-      <!-- 3D 形变与视差核心视觉舞台 -->
-      <div class="splash-3d-wrap" id="splash3dWrap">
-        <div class="splash-ring splash-ring-outer"></div>
-        <div class="splash-ring splash-ring-inner"></div>
-        <div class="splash-figure-box" id="splashFigureBox"></div>
-        <div class="splash-gyro-hint" id="splashGyroHint">👆 左右滑转 360° · 晃动/倾斜手机互动</div>
+      <!-- 巨型旋转刻度盘舞台 -->
+      <div class="dial-stage" id="dialStage">
+        <div class="dial-pointer" aria-hidden="true"></div>
+        <div class="dial-pivot" id="dialPivot">
+          <div class="dial-ticks" id="dialTicks"></div>
+          <div class="dial-spokes" id="dialSpokes"></div>
+        </div>
       </div>
 
       <!-- 今日任务与实时数据 -->
       <div class="splash-data-block">
-        <div class="splash-split-pills" id="splashSplitPills"></div>
-        <div class="splash-mission-title" id="splashMissionTitle">今日 · 胸训练</div>
-        <div class="splash-dot-metric dot-num" id="splashDotMetric">0/14</div>
-        <div class="splash-mission-sub" id="splashMissionSub">动作 4 · 已完成 0/14 组 · 中碳日 126g</div>
-        <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
-          <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-          <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-          <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-          <circle cx="75" cy="22" r="2" fill="#ffffff" opacity="0.85"/>
-          <circle cx="150" cy="20" r="2.2" fill="#ffffff"/>
-          <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
-        </svg>
+        <div class="splash-mission-row">
+          <div>
+            <div class="splash-mission-title" id="splashMissionTitle">今日 · 胸训练</div>
+            <div class="splash-mission-sub" id="splashMissionSub">动作 4 · 容量 0 kg · 中碳日 126g</div>
+          </div>
+          <div class="splash-dot-metric dot-num" id="splashDotMetric">0/14</div>
+        </div>
       </div>
 
       <!-- 底部进入主界面动作按钮 -->
@@ -58,6 +50,11 @@
           <span>进入今日训练</span>
           <span class="splash-arrow">→</span>
         </button>
+        <div class="dial-footer-bar">
+          <span>SWIPE DIAL</span>
+          <span>TAP TO SELECT</span>
+          <span>FIZZ'S DIARY</span>
+        </div>
       </div>
     </div>
   </section>
@@ -412,6 +409,6 @@
   <!-- Toast 提示 -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./app.js?v=17"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>
