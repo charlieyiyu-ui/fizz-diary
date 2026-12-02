@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gym-log-v35';
+const CACHE_NAME = 'gym-log-v36';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=35',
-  './app.js?v=35',
+  './styles.css?v=36',
+  './app.js?v=36',
   './assets/splash-bg.webp',
   './assets/tarot-chest.webp',
   './assets/tarot-back.webp',

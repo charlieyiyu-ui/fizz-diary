@@ -2107,7 +2107,7 @@ body.splash-active .app-shell {
 
 .dial-pivot {
   position: absolute;
-  right: -210px;
+  right: -244px;
   top: 50%;
   width: 0;
   height: 0;
@@ -2150,7 +2150,8 @@ body.splash-active .app-shell {
 .dial-left-readout {
   position: absolute;
   left: 18px;
-  top: calc(50% - 90px);
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 4;
   pointer-events: none;
 }
@@ -2168,6 +2169,7 @@ body.splash-active .app-shell {
   line-height: 1.08;
   color: #141414;
   margin: 3px 0 4px;
+  white-space: nowrap;
 }
 
 .dial-readout-sub {
@@ -2178,17 +2180,22 @@ body.splash-active .app-shell {
   font-size: 12px;
   letter-spacing: 1.8px;
   color: #5A5247;
+  white-space: nowrap;
 }
 
 .dial-readout-line {
   display: inline-block;
-  width: 28px;
+  width: 22px;
   height: 2.5px;
   background: #141414;
 }
 
 .dial-swipe-tip {
+  position: absolute;
+  top: 100%;
+  left: 0;
   margin-top: 10px;
+  white-space: nowrap;
   display: inline-block;
   padding: 3px 9px;
   border-radius: 999px;
@@ -2208,8 +2215,9 @@ body.splash-active .app-shell {
   position: absolute;
   left: 0;
   top: 0;
-  width: 176px;
-  transform: translate3d(-368px, -50%, 0);
+  width: 160px;
+  margin-left: -80px;
+  transform: translate3d(-356px, -50%, 0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2219,13 +2227,13 @@ body.splash-active .app-shell {
 }
 
 .dial-spoke.active .dial-sticker {
-  transform: translate3d(-368px, -50%, 0) scale(1.24);
+  transform: translate3d(-356px, -50%, 0) scale(1.22);
 }
 
 .dial-medallion-wrap {
   position: relative;
-  width: 146px;
-  height: 146px;
+  width: 160px;
+  height: 160px;
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
@@ -2260,13 +2268,16 @@ body.splash-active .app-shell {
   top: 0;
   left: 0;
   z-index: 2;
-  visibility: hidden;
+  display: none;
   opacity: 0;
   transition: opacity 0.14s ease;
 }
 
+.dial-medallion-video.is-active {
+  display: block;
+}
+
 .dial-medallion-video.is-playing {
-  visibility: visible;
   opacity: 1;
 }
 
@@ -2405,6 +2416,9 @@ body.splash-active .app-shell {
   font-weight: 700;
   color: #5A5247;
   margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .splash-cta-wrap {

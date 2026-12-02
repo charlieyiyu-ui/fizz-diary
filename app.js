@@ -2555,7 +2555,7 @@ function buildDialGeometry() {
   ticksEl.innerHTML = Array.from({ length: totalTicks }, (_, i) => {
     const deg = i * tickStep;
     const isMajor = i % ticksPerSpoke === 0;
-    return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-476px, -50%)"></div>`;
+    return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-482px, -50%)"></div>`;
   }).join('');
 
   spokesEl.innerHTML = Array.from({ length: count }, (_, i) => {
@@ -2569,7 +2569,7 @@ function buildDialGeometry() {
         <div class="dial-sticker">
           <div class="dial-medallion-wrap"${bgStyle}>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
-            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="auto"></video>
+            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="metadata"></video>
           </div>
         </div>
       </div>
@@ -2582,8 +2582,20 @@ function buildDialGeometry() {
   cachedVideoEls.forEach((v) => {
     v.muted = true;
     v.defaultMuted = true;
-    v.addEventListener('playing', () => {
-      if (splashOpen) v.classList.add('is-playing');
+    const markPlaying = () => {
+      if (splashOpen && v.classList.contains('is-active') && !v.paused) {
+        v.classList.add('is-playing');
+      }
+    };
+    v.addEventListener('playing', markPlaying);
+    v.addEventListener('timeupdate', () => {
+      if (v.currentTime > 0 && !v.paused) markPlaying();
+    });
+    v.addEventListener('canplay', () => {
+      if (splashOpen && v.classList.contains('is-active') && v.paused) {
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      }
     });
   });
   dialVideosPlaying = false;
@@ -2597,14 +2609,21 @@ function setDialVideosSpinning(forcePlay = false) {
     const isActive = splashOpen && i === activeIdx;
     if (isActive) {
       v.muted = true;
+      v.defaultMuted = true;
+      if (v.preload !== 'auto') v.preload = 'auto';
+      v.classList.add('is-active');
       if (v.readyState >= 2 && !v.paused) v.classList.add('is-playing');
       if (forcePlay || v.paused) {
         const p = v.play();
-        if (p && p.catch) p.catch(() => {});
+        if (p && p.catch) {
+          p.catch(() => {
+            v.classList.remove('is-playing');
+          });
+        }
       }
     } else {
-      v.classList.remove('is-playing');
-      v.pause();
+      v.classList.remove('is-active', 'is-playing');
+      if (!v.paused) v.pause();
     }
   }
 }
@@ -2688,6 +2707,7 @@ function alignDialToActiveSplit(animateIntro = false) {
   lastSnappedSpokeIdx = idx;
   wheelAngleDeg = animateIntro ? target + 38 : target;
   updateDialVisuals();
+  if (splashOpen) setDialVideosSpinning(true);
 }
 
 function renderSplashData() {
@@ -2812,11 +2832,18 @@ if (dialStageEl) {
       }
     }
     wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
+    setDialVideosSpinning(true);
     ensureSplashLoopRunning();
   };
 
   dialStageEl.addEventListener('pointerup', finishDialDrag);
   dialStageEl.addEventListener('pointercancel', finishDialDrag);
+  dialStageEl.addEventListener('touchend', () => {
+    setDialVideosSpinning(true);
+  }, { passive: true });
+  document.addEventListener('touchstart', () => {
+    if (splashOpen) setDialVideosSpinning(true);
+  }, { once: true, passive: true });
   dialStageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
     const dir = e.deltaY > 0 ? 1 : -1;
