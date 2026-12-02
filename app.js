@@ -1195,19 +1195,55 @@ function renderRoutinesView() {
   });
 }
 
+const FOOD_MACRO_DB = [
+  { name: '熟米饭', c: 25.9, p: 2.6, f: 0.3, defG: 200 },
+  { name: '鸡胸肉 (熟)', c: 0.0, p: 31.0, f: 3.6, defG: 150 },
+  { name: '瘦牛肉 (熟)', c: 0.0, p: 26.0, f: 5.5, defG: 150 },
+  { name: '全蛋 (去壳)', c: 1.1, p: 12.6, f: 10.6, defG: 100 },
+  { name: '蛋白粉', c: 6.0, p: 76.0, f: 4.0, defG: 30 },
+  { name: '燕麦片 (干)', c: 66.0, p: 13.5, f: 6.7, defG: 60 },
+  { name: '红薯 / 紫薯 (熟)', c: 20.1, p: 1.6, f: 0.2, defG: 200 },
+  { name: '全麦面包', c: 43.0, p: 9.5, f: 3.2, defG: 80 },
+  { name: '香蕉 (去皮)', c: 22.8, p: 1.1, f: 0.3, defG: 120 },
+  { name: '三文鱼', c: 0.0, p: 20.4, f: 13.4, defG: 150 },
+  { name: '脱脂牛奶', c: 5.0, p: 3.4, f: 0.2, defG: 250 },
+  { name: '牛油果', c: 8.5, p: 2.0, f: 14.7, defG: 100 },
+  { name: '杏仁 / 坚果', c: 21.6, p: 21.2, f: 49.9, defG: 25 },
+  { name: '橄榄油', c: 0.0, p: 0.0, f: 100.0, defG: 10 }
+];
+let calcFoodIdx = 0;
+let calcFoodGrams = FOOD_MACRO_DB[0].defG;
+
+function calcFoodItemMacros(food, grams) {
+  const ratio = Math.max(0, Number(grams) || 0) / 100;
+  const c = +(food.c * ratio).toFixed(1);
+  const p = +(food.p * ratio).toFixed(1);
+  const f = +(food.f * ratio).toFixed(1);
+  const kcal = Math.round(c * 4 + p * 4 + f * 9);
+  return { c, p, f, kcal };
+}
+
 function renderCarbView() {
   const cp = state.carbPlan;
+  if (!cp.foodLogs) cp.foodLogs = {};
   const todayKey = toLocalDateKey();
   const level = getTodayCarbLevel();
   const meta = getCarbMeta(level);
   const m = cp.macros[level];
   const kcal = Math.round(m.c * 4 + m.p * 4 + m.f * 9);
   const done = !!(cp.logs && cp.logs[todayKey]);
-
-  // 食物直观换算
-  const cookedRiceG = Math.round((m.c / 26) * 100); // 100g熟米饭约26g碳水
-  const bowls = (cookedRiceG / 200).toFixed(1);
-  const meatG = Math.round((m.p / 22) * 100); // 鸡胸/瘦牛肉约22%蛋白
+  const selectedFood = FOOD_MACRO_DB[calcFoodIdx] || FOOD_MACRO_DB[0];
+  const calc = calcFoodItemMacros(selectedFood, calcFoodGrams);
+  const todayFoods = Array.isArray(cp.foodLogs[todayKey]) ? cp.foodLogs[todayKey] : [];
+  const totalLogged = todayFoods.reduce(
+    (acc, item) => ({
+      c: +(acc.c + item.c).toFixed(1),
+      p: +(acc.p + item.p).toFixed(1),
+      f: +(acc.f + item.f).toFixed(1),
+      kcal: acc.kcal + item.kcal
+    }),
+    { c: 0, p: 0, f: 0, kcal: 0 }
+  );
 
   document.getElementById('carbTodayCard').innerHTML = `
     <div class="card-top-row">
@@ -1225,16 +1261,105 @@ function renderCarbView() {
       <div class="macro-box"><div class="macro-num">${m.f}g</div><div class="macro-lbl">脂肪</div></div>
       <div class="macro-box"><div class="macro-num">${kcal}</div><div class="macro-lbl">总热量</div></div>
     </div>
-    <div class="food-guide-box">
-      <div><strong>食谱换算参考：</strong></div>
-      <div>• 碳水 ≈ <strong>${cookedRiceG}g 熟米饭</strong>（约 ${bowls} 小碗，高/中碳集中在练前 1.5 小时与练后吃）</div>
-      <div>• 蛋白 ≈ <strong>${meatG}g 鸡胸肉 / 瘦牛肉</strong>（或搭配 2 个全蛋 + 1 勺蛋白粉）</div>
-      <div>• 建议：${meta.tip}</div>
+    <div class="food-calc-box">
+      <div class="food-calc-head">
+        <span>食物营养计算器</span>
+        <span id="calcTodaySumLabel">${todayFoods.length ? `已算合计: 碳${totalLogged.c} · 蛋${totalLogged.p} · 脂${totalLogged.f}g` : '按每100g自动换算'}</span>
+      </div>
+      <div class="food-calc-controls">
+        <select id="calcFoodSelect">
+          ${FOOD_MACRO_DB.map((item, idx) => `<option value="${idx}" ${idx === calcFoodIdx ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('')}
+        </select>
+        <input type="number" id="calcFoodGrams" inputmode="decimal" min="0" step="5" value="${calcFoodGrams}" placeholder="克数" />
+        <button class="mini-lime-btn" id="btnAddFoodEntry">+ 记入</button>
+      </div>
+      <div class="food-calc-result" id="calcResultRow">
+        <div class="food-calc-stat"><strong>${calc.c}g</strong><span>碳水</span></div>
+        <div class="food-calc-stat"><strong>${calc.p}g</strong><span>蛋白质</span></div>
+        <div class="food-calc-stat"><strong>${calc.f}g</strong><span>脂肪</span></div>
+        <div class="food-calc-stat"><strong>${calc.kcal}</strong><span>kcal</span></div>
+      </div>
+      <div class="food-calc-quick">
+        <div class="food-calc-chips">
+          <button class="mini-btn" data-g="50">50g</button>
+          <button class="mini-btn" data-g="100">100g</button>
+          <button class="mini-btn" data-g="150">150g</button>
+          <button class="mini-btn" data-g="200">200g</button>
+        </div>
+        <span class="small-text muted">${selectedFood.name} / 100g</span>
+      </div>
+      ${
+        todayFoods.length
+          ? `<div class="food-log-list">${todayFoods
+              .map(
+                (f, idx) =>
+                  `<span class="food-log-chip">${escapeHtml(f.name)} ${f.grams}g (${f.kcal}卡) <button data-del-food="${idx}" title="移除">×</button></span>`
+              )
+              .join('')}</div>`
+          : ''
+      }
     </div>
     <button class="${done ? 'btn-outline' : 'btn-lime'} full-width" id="btnCarbDoneToday">
       ${done ? '✓ 今日碳循环已打卡完成（点击撤销）' : '打卡：今日饮食已达标 ✓'}
     </button>
   `;
+
+  const updateCalcPreview = () => {
+    const food = FOOD_MACRO_DB[calcFoodIdx] || FOOD_MACRO_DB[0];
+    const res = calcFoodItemMacros(food, calcFoodGrams);
+    const row = document.getElementById('calcResultRow');
+    if (row) {
+      row.innerHTML = `
+        <div class="food-calc-stat"><strong>${res.c}g</strong><span>碳水</span></div>
+        <div class="food-calc-stat"><strong>${res.p}g</strong><span>蛋白质</span></div>
+        <div class="food-calc-stat"><strong>${res.f}g</strong><span>脂肪</span></div>
+        <div class="food-calc-stat"><strong>${res.kcal}</strong><span>kcal</span></div>
+      `;
+    }
+  };
+
+  document.getElementById('calcFoodSelect')?.addEventListener('change', (e) => {
+    calcFoodIdx = Number(e.target.value) || 0;
+    const food = FOOD_MACRO_DB[calcFoodIdx] || FOOD_MACRO_DB[0];
+    calcFoodGrams = food.defG;
+    const gInput = document.getElementById('calcFoodGrams');
+    if (gInput) gInput.value = calcFoodGrams;
+    updateCalcPreview();
+  });
+
+  document.getElementById('calcFoodGrams')?.addEventListener('input', (e) => {
+    calcFoodGrams = Math.max(0, parseFloat(e.target.value) || 0);
+    updateCalcPreview();
+  });
+
+  document.querySelectorAll('.food-calc-chips [data-g]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      calcFoodGrams = Number(btn.dataset.g) || 100;
+      const gInput = document.getElementById('calcFoodGrams');
+      if (gInput) gInput.value = calcFoodGrams;
+      updateCalcPreview();
+    });
+  });
+
+  document.getElementById('btnAddFoodEntry')?.addEventListener('click', () => {
+    const food = FOOD_MACRO_DB[calcFoodIdx] || FOOD_MACRO_DB[0];
+    const res = calcFoodItemMacros(food, calcFoodGrams);
+    if (!cp.foodLogs[todayKey]) cp.foodLogs[todayKey] = [];
+    cp.foodLogs[todayKey].push({ name: food.name, grams: calcFoodGrams, ...res });
+    saveState();
+    renderCarbView();
+  });
+
+  document.querySelectorAll('[data-del-food]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.delFood);
+      if (Array.isArray(cp.foodLogs[todayKey])) {
+        cp.foodLogs[todayKey].splice(idx, 1);
+        saveState();
+        renderCarbView();
+      }
+    });
+  });
 
   document.querySelectorAll('.carb-level-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

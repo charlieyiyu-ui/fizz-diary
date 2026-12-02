@@ -1,16 +1,17 @@
-const CACHE_NAME = 'gym-log-v28';
+const CACHE_NAME = 'gym-log-v29';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=28',
-  './app.js?v=28',
+  './styles.css?v=29',
+  './app.js?v=29',
   './assets/splash-bg.webp',
   './assets/tarot-chest.webp',
   './assets/tarot-back.webp',
   './assets/tarot-shoulder.webp',
   './assets/tarot-arms.webp',
-  './brand-script.woff2',
-  './brand-caps.woff2',
+  './fizz-script.ttf',
+  './brand-evo.woff2',
+  './brand-diary.woff2',
   './trebuc.woff2',
   './trebuc-bold.woff2',
   './dream-han-w9.woff2',

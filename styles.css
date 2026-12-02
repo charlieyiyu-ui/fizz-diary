@@ -1,16 +1,24 @@
 @font-face {
-  font-family: "BrandScript";
-  src: url("./brand-script.woff2") format("woff2");
-  font-weight: 600;
-  font-style: italic;
+  font-family: "FizzScript";
+  src: url("./fizz-script.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "BrandCaps";
-  src: url("./brand-caps.woff2") format("woff2");
-  font-weight: 600;
+  font-family: "BrandEvo";
+  src: url("./brand-evo.woff2") format("woff2");
+  font-weight: 300;
   font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BrandDiary";
+  src: url("./brand-diary.woff2") format("woff2");
+  font-weight: 900;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -142,20 +150,32 @@ h1, h2, h3, strong {
 }
 
 .brand-script {
-  font-family: "BrandScript", Georgia, serif;
-  font-size: 27px;
-  font-weight: 600;
-  font-style: italic;
-  line-height: 1;
-  margin-right: 8px;
+  font-family: "FizzScript", "456-CAI978", cursive;
+  font-size: 29px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 0.9;
+  margin-right: 4px;
   color: #141414;
+  transform: translateY(-2px);
+  display: inline-block;
 }
 
-.brand-caps {
-  font-family: "BrandCaps", "TrebuchetMS", sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 2.2px;
+.brand-evo {
+  font-family: "BrandEvo", "TrebuchetMS", sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: 0.8px;
+  color: #141414;
+  margin-right: 4px;
+}
+
+.brand-diary {
+  font-family: "BrandDiary", "TrebuchetMS", sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.4px;
   color: #141414;
 }
 
@@ -1720,6 +1740,115 @@ h1, h2, h3, strong {
   gap: 8px;
 }
 
+/* 食物营养素计算器 */
+.food-calc-box {
+  background: #FFF7EA;
+  border: 2px solid #141414;
+  border-radius: 16px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
+}
+
+.food-calc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #141414;
+  margin-bottom: 8px;
+}
+
+.food-calc-controls {
+  display: grid;
+  grid-template-columns: 1.45fr 0.75fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.food-calc-controls select,
+.food-calc-controls input {
+  width: 100%;
+  background: #F5E6CC;
+  border: 1.5px solid #141414;
+  color: #141414;
+  border-radius: 10px;
+  padding: 7px 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.food-calc-result {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.food-calc-stat {
+  background: #F5E6CC;
+  border: 1.5px solid #141414;
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.food-calc-stat strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #141414;
+}
+
+.food-calc-stat span {
+  font-size: 10px;
+  color: #5A5247;
+}
+
+.food-calc-quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.food-calc-chips {
+  display: flex;
+  gap: 5px;
+}
+
+.food-log-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(20, 20, 20, 0.22);
+}
+
+.food-log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #F8C947;
+  border: 1.5px solid #141414;
+  font-size: 11px;
+  font-weight: 700;
+  color: #141414;
+}
+
+.food-log-chip button {
+  border: none;
+  background: none;
+  color: #141414;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
 .toast {
   position: fixed;
   top: calc(env(safe-area-inset-top, 16px) + 12px);
@@ -2326,6 +2455,115 @@ body.splash-active .app-shell {
   color: #141414;
   font-weight: 700;
   box-shadow: 2px 2px 0 #141414;
+}
+
+/* 食物营养素计算器 */
+.food-calc-box {
+  background: #FFF7EA;
+  border: 2px solid #141414;
+  border-radius: 16px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
+}
+
+.food-calc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #141414;
+  margin-bottom: 8px;
+}
+
+.food-calc-controls {
+  display: grid;
+  grid-template-columns: 1.45fr 0.75fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.food-calc-controls select,
+.food-calc-controls input {
+  width: 100%;
+  background: #F5E6CC;
+  border: 1.5px solid #141414;
+  color: #141414;
+  border-radius: 10px;
+  padding: 7px 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.food-calc-result {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.food-calc-stat {
+  background: #F5E6CC;
+  border: 1.5px solid #141414;
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.food-calc-stat strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #141414;
+}
+
+.food-calc-stat span {
+  font-size: 10px;
+  color: #5A5247;
+}
+
+.food-calc-quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.food-calc-chips {
+  display: flex;
+  gap: 5px;
+}
+
+.food-log-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(20, 20, 20, 0.22);
+}
+
+.food-log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #F8C947;
+  border: 1.5px solid #141414;
+  font-size: 11px;
+  font-weight: 700;
+  color: #141414;
+}
+
+.food-log-chip button {
+  border: none;
+  background: none;
+  color: #141414;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
 }
 
 .toast {
