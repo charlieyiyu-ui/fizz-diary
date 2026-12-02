@@ -502,12 +502,12 @@ function calcVolume(split) {
 function renderBodyMapSvg(parts, ratio = 0, isComplete = false) {
   const has = (p) => parts.includes(p);
   const clampedRatio = Math.max(0, Math.min(1, ratio));
-  const activeOpacity = clampedRatio <= 0 ? '0.05' : (0.16 + clampedRatio * 0.84).toFixed(2);
-  const activeStrokeOpacity = isComplete ? '1' : '0.9';
+  const activeOpacity = clampedRatio <= 0 ? '0.16' : (0.3 + clampedRatio * 0.7).toFixed(2);
+  const activeStrokeOpacity = isComplete ? '1' : '0.92';
   const mAttr = (active) =>
     active
-      ? `class="hero-muscle-shape" data-target="1" fill="#a3e635" fill-opacity="${activeOpacity}" stroke="#a3e635" stroke-width="1.45" stroke-opacity="${activeStrokeOpacity}" stroke-linejoin="round"`
-      : `class="hero-muscle-shape" data-target="0" fill="rgba(255,255,255,0.08)" fill-opacity="1" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-linejoin="round"`;
+      ? `class="hero-muscle-shape" data-target="1" fill="#F8C947" fill-opacity="${activeOpacity}" stroke="#141414" stroke-width="1.6" stroke-opacity="${activeStrokeOpacity}" stroke-linejoin="round"`
+      : `class="hero-muscle-shape" data-target="0" fill="rgba(20,20,20,0.08)" fill-opacity="1" stroke="rgba(20,20,20,0.3)" stroke-width="1.1" stroke-linejoin="round"`;
 
   const isBack = has('背');
   const isChest = has('胸');
@@ -670,10 +670,10 @@ function getCollectedStampSvg() {
   const dateText = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
   return `
     <svg viewBox="0 0 84 52" width="100%" height="100%" aria-label="已收录">
-      <rect x="2" y="2" width="80" height="48" rx="7" fill="rgba(163,230,53,0.08)" stroke="#a3e635" stroke-width="1.5"/>
-      <rect x="5.5" y="5.5" width="73" height="41" rx="4.5" fill="none" stroke="#a3e635" stroke-width="0.9" stroke-opacity="0.8"/>
-      <text x="42" y="25" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="700" letter-spacing="2">已收录</text>
-      <text x="42" y="39" text-anchor="middle" fill="#d9f99d" font-size="9.5" letter-spacing="1.2">${dateText}</text>
+      <rect x="2" y="2" width="80" height="48" rx="7" fill="#F8C947" stroke="#141414" stroke-width="2"/>
+      <rect x="6" y="6" width="72" height="40" rx="4.5" fill="none" stroke="#141414" stroke-width="1"/>
+      <text x="42" y="25" text-anchor="middle" fill="#141414" font-size="14" font-weight="700" letter-spacing="2">已收录</text>
+      <text x="42" y="39" text-anchor="middle" fill="#141414" font-size="9.5" font-weight="700" letter-spacing="1.2">${dateText}</text>
     </svg>
   `;
 }
@@ -700,12 +700,12 @@ function renderTodayHero(split) {
       <div class="hero-unit" id="heroUnitText">Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg</div>
       <div class="collected-stamp ${isComplete ? 'stamped' : ''}" id="todayCollectedStamp">${getCollectedStampSvg()}</div>
       <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
-        <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-        <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-        <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="1.2" stroke-dasharray="1.5 4.5"/>
-        <circle cx="75" cy="22" r="2" fill="#ffffff" opacity="0.85"/>
-        <circle cx="150" cy="20" r="2.2" fill="#ffffff"/>
-        <circle cx="225" cy="24" r="2" fill="#ffffff" opacity="0.85"/>
+        <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(20,20,20,0.3)" stroke-width="1.4" stroke-dasharray="2 4.5"/>
+        <path d="M 80 38 Q 150 2 220 38" fill="none" stroke="rgba(20,20,20,0.4)" stroke-width="1.4" stroke-dasharray="2 4.5"/>
+        <path d="M 160 38 Q 225 10 290 38" fill="none" stroke="rgba(20,20,20,0.28)" stroke-width="1.4" stroke-dasharray="2 4.5"/>
+        <circle cx="75" cy="22" r="2.6" fill="#F8C947" stroke="#141414" stroke-width="1"/>
+        <circle cx="150" cy="20" r="3" fill="#FFF7EA" stroke="#141414" stroke-width="1"/>
+        <circle cx="225" cy="24" r="2.6" fill="#F8C947" stroke="#141414" stroke-width="1"/>
       </svg>
     `;
     const openBtn = document.getElementById('btnOpenSplash');
