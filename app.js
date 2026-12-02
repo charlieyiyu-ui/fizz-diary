@@ -381,7 +381,7 @@ function restoreInlineFooterLeft(exId) {
   if (!slot || !ex) return;
   slot.innerHTML = ex.unilateral
     ? getImbalanceBadge(ex)
-    : `<span class="imbalance-pill">点组号切 热身/递减 · 休${ex.restSec || 60}s</span>`;
+    : `<span class="imbalance-pill">休${ex.restSec || 60}s</span>`;
 }
 
 function updateInlineRestDom(remain) {
@@ -722,7 +722,7 @@ function renderTodayHero(split) {
         </div>
       </div>
       <div class="hero-dot-big dot-num" id="heroDotBig">${doneSets}/${totalSets}</div>
-      <div class="hero-unit" id="heroUnitText">Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg</div>
+      <div class="hero-unit" id="heroUnitText">动作 ${split.exercises.length} · 容量 ${volume} kg</div>
       <div class="collected-stamp ${isComplete ? 'stamped' : ''}" id="todayCollectedStamp">${getCollectedStampSvg()}</div>
       <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
         <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(20,20,20,0.3)" stroke-width="1.4" stroke-dasharray="2 4.5"/>
@@ -741,7 +741,7 @@ function renderTodayHero(split) {
   }
 
   document.getElementById('heroDotBig').textContent = `${doneSets}/${totalSets}`;
-  document.getElementById('heroUnitText').textContent = `Completed Sets · 动作 ${split.exercises.length} · 容量 ${volume} kg`;
+  document.getElementById('heroUnitText').textContent = `动作 ${split.exercises.length} · 容量 ${volume} kg`;
   const bodyMini = document.getElementById('heroBodyMini');
   if (bodyMini) {
     if (bodyMini.dataset.parts !== partsKey) {
@@ -892,7 +892,7 @@ function renderExercises(split) {
 
     const footerLeftHtml = restExId === ex.id && (restEndAt || restPaused)
       ? getInlineRestHtml(ex)
-      : (ex.unilateral ? getImbalanceBadge(ex) : `<span class="imbalance-pill">点组号切 热身/递减 · 休${ex.restSec || 60}s</span>`);
+      : (ex.unilateral ? getImbalanceBadge(ex) : `<span class="imbalance-pill">休${ex.restSec || 60}s</span>`);
 
     const footerHtml = `
       <div class="ex-footer">
