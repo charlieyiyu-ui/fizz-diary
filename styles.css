@@ -2274,24 +2274,22 @@ body.splash-active .app-shell {
 
 .dial-medallion-poster {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  background: #F5E6CC;
+  transform: scale(1.09) translateZ(0);
+  transition: opacity 0.16s ease;
+}
+
+.dial-medallion-wrap.is-video-playing .dial-medallion-poster {
+  opacity: 0;
 }
 
 .dial-medallion-video {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 2;
-  display: none;
-  opacity: 0;
-  transition: opacity 0.14s ease;
-}
-
-.dial-medallion-video.is-active {
+  z-index: 1;
   display: block;
-}
-
-.dial-medallion-video.is-playing {
   opacity: 1;
 }
 
