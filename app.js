@@ -2220,6 +2220,7 @@ function loadCloudCfg() {
 let cloudCfg = loadCloudCfg();
 let cloudSyncTimer = null;
 let cloudStatusState = 'idle'; // 'idle' | 'syncing' | 'synced' | 'error'
+let lastCloudError = '';
 
 function saveCloudCfg() {
   localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
@@ -2257,6 +2258,7 @@ function updateCloudUI(status = cloudStatusState) {
   const authSec = document.getElementById('cloudAuthSection');
   const loggedSec = document.getElementById('cloudLoggedSection');
   const acctLine = document.getElementById('cloudAccountLine');
+  const modalTitle = modalCloud ? modalCloud.querySelector('.modal-header h3') : null;
   const details = document.getElementById('cloudConfigDetails');
   const divider = document.getElementById('cloudConfigDivider');
   if (!authSec) return;
@@ -2270,11 +2272,18 @@ function updateCloudUI(status = cloudStatusState) {
   if (!isCloudConfigured() && details) details.open = true;
 
   if (!isCloudLoggedIn()) {
+    if (modalTitle) modalTitle.textContent = '账号登录';
     authSec.classList.remove('hidden');
     loggedSec.classList.add('hidden');
   } else {
+    if (modalTitle) modalTitle.textContent = '账号与云同步';
     const syncTime = cloudCfg.lastSyncAt ? new Date(cloudCfg.lastSyncAt).toLocaleTimeString('zh-CN', { hour12: false }) : '尚未同步';
-    if (acctLine) acctLine.textContent = `当前账号：${cloudCfg.email} · 最近同步：${syncTime}`;
+    const statusText = status === 'syncing'
+      ? '同步中...'
+      : status === 'error'
+        ? `待同步${lastCloudError ? `（${lastCloudError}）` : ''}`
+        : `已同步 · ${syncTime}`;
+    if (acctLine) acctLine.textContent = `当前账号：${cloudCfg.email} · ${statusText}`;
     authSec.classList.add('hidden');
     loggedSec.classList.remove('hidden');
   }
@@ -2303,7 +2312,14 @@ async function sbFetch(path, options = {}, useAuth = false) {
 async function ensureValidToken() {
   if (!isCloudLoggedIn()) return false;
   if (Date.now() < (cloudCfg.expiresAt || 0) - 60000) return true;
-  if (!cloudCfg.refreshToken) return false;
+  if (!cloudCfg.refreshToken) {
+    cloudCfg.accessToken = '';
+    cloudCfg.expiresAt = 0;
+    lastCloudError = '登录已过期，请重新登录';
+    saveCloudCfg();
+    updateCloudUI('idle');
+    return false;
+  }
   try {
     const data = await sbFetch('/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
@@ -2312,18 +2328,22 @@ async function ensureValidToken() {
     cloudCfg.accessToken = data.access_token;
     cloudCfg.refreshToken = data.refresh_token || cloudCfg.refreshToken;
     cloudCfg.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+    lastCloudError = '';
     saveCloudCfg();
     return true;
   } catch (e) {
     cloudCfg.accessToken = '';
     cloudCfg.refreshToken = '';
+    cloudCfg.expiresAt = 0;
+    lastCloudError = '登录已过期，请重新登录';
     saveCloudCfg();
-    updateCloudUI('error');
+    updateCloudUI('idle');
     return false;
   }
 }
 
 async function pushCloudState() {
+  clearTimeout(cloudSyncTimer);
   if (!(await ensureValidToken())) return false;
   updateCloudUI('syncing');
   try {
@@ -2340,23 +2360,33 @@ async function pushCloudState() {
       },
       true
     );
+    lastCloudError = '';
     cloudCfg.lastSyncAt = Date.now();
     saveCloudCfg();
     updateCloudUI('synced');
     return true;
   } catch (e) {
+    lastCloudError = e.message || '上传失败';
     updateCloudUI('error');
     return false;
   }
 }
 
-async function syncWithCloud(mode = 'auto') {
+async function syncWithCloud(mode = 'auto', isManual = false) {
   // mode: 'auto' | 'forcePull' | 'forcePush'
-  if (!(await ensureValidToken())) return;
+  clearTimeout(cloudSyncTimer);
+  if (!(await ensureValidToken())) {
+    if (isManual) showToast(lastCloudError || '登录已过期，请重新登录');
+    return false;
+  }
   if (mode === 'forcePush') {
     const ok = await pushCloudState();
-    if (ok) showToast('已上传本地数据到云端');
-    return;
+    if (ok) {
+      showToast('已上传本地数据到云端 ✓');
+    } else if (isManual) {
+      showToast(`上传失败: ${lastCloudError || '请检查网络'}`);
+    }
+    return ok;
   }
   updateCloudUI('syncing');
   try {
@@ -2373,25 +2403,33 @@ async function syncWithCloud(mode = 'auto') {
         state = normalizeState(remoteRow.data);
         saveState(true);
         render();
+        lastCloudError = '';
         cloudCfg.lastSyncAt = Date.now();
         saveCloudCfg();
         updateCloudUI('synced');
-        if (mode === 'forcePull') showToast('已从云端拉取最新记录');
-        return;
+        if (mode === 'forcePull') showToast('已从云端拉取最新记录 ✓');
+        return true;
       }
       if (localTs > remoteTs) {
-        await pushCloudState();
-        return;
+        const pushed = await pushCloudState();
+        if (!pushed && isManual) showToast(`同步失败: ${lastCloudError || '请检查网络'}`);
+        return pushed;
       }
+      lastCloudError = '';
       cloudCfg.lastSyncAt = Date.now();
       saveCloudCfg();
       updateCloudUI('synced');
+      return true;
     } else {
-      await pushCloudState();
+      const pushed = await pushCloudState();
+      if (!pushed && isManual) showToast(`同步失败: ${lastCloudError || '请检查网络'}`);
+      return pushed;
     }
   } catch (e) {
+    lastCloudError = e.message || '网络异常';
     updateCloudUI('error');
-    if (mode !== 'auto') showToast(`同步失败: ${e.message}`);
+    if (mode !== 'auto' || isManual) showToast(`同步失败: ${lastCloudError}`);
+    return false;
   }
 }
 
@@ -2462,22 +2500,44 @@ async function handleCloudAuth(isSignup) {
     }
     document.getElementById('cloudPassword').value = '';
     updateCloudUI('syncing');
-    await syncWithCloud('auto');
-    showToast('登录并同步成功！');
+    const ok = await syncWithCloud('auto', true);
+    if (ok) {
+      modalCloud.classList.add('hidden');
+      showToast('登录并同步成功 ✓');
+    }
   } catch (e) {
     showToast(`失败: ${e.message}`);
   }
 }
 
+async function runManualCloudAction(btnEl, busyText, actionFn) {
+  const origText = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = busyText;
+  try {
+    const ok = await actionFn();
+    if (ok) modalCloud.classList.add('hidden');
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = origText;
+  }
+}
+
 document.getElementById('btnCloudLogin').addEventListener('click', () => handleCloudAuth(false));
 document.getElementById('btnCloudSignup').addEventListener('click', () => handleCloudAuth(true));
-document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
-  await syncWithCloud('auto');
-  if (cloudStatusState === 'synced') showToast('双向同步完成 ✓');
+document.getElementById('btnCloudSyncNow').addEventListener('click', (e) => {
+  runManualCloudAction(e.currentTarget, '正在同步...', async () => {
+    const ok = await syncWithCloud('auto', true);
+    if (ok) showToast('双向同步完成 ✓');
+    return ok;
+  });
 });
-document.getElementById('btnCloudPushForce').addEventListener('click', () => syncWithCloud('forcePush'));
-document.getElementById('btnCloudPullForce').addEventListener('click', () => {
-  if (confirm('确定用云端数据覆盖当前手机上的记录吗？')) syncWithCloud('forcePull');
+document.getElementById('btnCloudPushForce').addEventListener('click', (e) => {
+  runManualCloudAction(e.currentTarget, '正在上传...', () => syncWithCloud('forcePush', true));
+});
+document.getElementById('btnCloudPullForce').addEventListener('click', (e) => {
+  if (!confirm('确定用云端数据覆盖当前手机上的记录吗？')) return;
+  runManualCloudAction(e.currentTarget, '正在拉取...', () => syncWithCloud('forcePull', true));
 });
 document.getElementById('btnCloudLogout').addEventListener('click', () => {
   cloudCfg.accessToken = '';
