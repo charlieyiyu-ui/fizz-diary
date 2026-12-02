@@ -2151,7 +2151,7 @@ body.splash-active .app-shell {
   position: absolute;
   left: 18px;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(calc(-100% + 8px));
   z-index: 4;
   pointer-events: none;
 }
@@ -2175,6 +2175,7 @@ body.splash-active .app-shell {
 .dial-readout-sub {
   display: flex;
   align-items: center;
+  height: 16px;
   gap: 8px;
   font-family: 'BrandCaps', 'TrebuchetMS', sans-serif;
   font-size: 12px;
