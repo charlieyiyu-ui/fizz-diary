@@ -2580,20 +2580,20 @@ let pendingMainSync = false;
 
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', anim: './assets/tarot-chest-anim.webp', poster: './assets/tarot-chest.webp' };
-  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', anim: './assets/tarot-back-anim.webp', poster: './assets/tarot-back.webp' };
-  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', anim: './assets/tarot-shoulder-anim.webp', poster: './assets/tarot-shoulder.webp' };
-  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', anim: './assets/tarot-legs-anim.webp', poster: './assets/tarot-legs.webp' };
-  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', anim: './assets/tarot-arms-anim.webp', poster: './assets/tarot-arms.webp' };
+  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' };
+  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' };
+  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' };
+  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' };
+  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' };
   const fallbacks = [
-    { anim: './assets/tarot-chest-anim.webp', poster: './assets/tarot-chest.webp' },
-    { anim: './assets/tarot-back-anim.webp', poster: './assets/tarot-back.webp' },
-    { anim: './assets/tarot-shoulder-anim.webp', poster: './assets/tarot-shoulder.webp' },
-    { anim: './assets/tarot-arms-anim.webp', poster: './assets/tarot-arms.webp' },
-    { anim: './assets/tarot-legs-anim.webp', poster: './assets/tarot-legs.webp' }
+    { sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' },
+    { sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' },
+    { sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' },
+    { sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' },
+    { sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
-  return { cn: n, en: n.toUpperCase(), label: n, anim: pick.anim, poster: pick.poster };
+  return { cn: n, en: n.toUpperCase(), label: n, sprite: pick.sprite, poster: pick.poster };
 }
 
 function buildDialGeometry() {
@@ -2631,7 +2631,7 @@ function buildDialGeometry() {
         <div class="dial-sticker">
           <div class="dial-medallion-wrap"${bgStyle}>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
-            <img class="dial-medallion-anim" data-anim="${meta.anim}" alt="" draggable="false" />
+            <canvas class="dial-medallion-canvas" width="220" height="220" data-sprite="${meta.sprite}"></canvas>
           </div>
         </div>
       </div>
@@ -2640,46 +2640,87 @@ function buildDialGeometry() {
 
   cachedPivotEl = document.getElementById('dialPivot');
   cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
-  cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-anim'));
-  cachedVideoEls.forEach((img) => {
-    img.addEventListener('load', () => {
-      if (splashOpen && img.classList.contains('is-active') && img.getAttribute('src')) {
-        img.classList.add('is-anim-ready');
-        const wrap = img.closest('.dial-medallion-wrap');
-        if (wrap) wrap.classList.add('is-video-playing');
-      }
-    });
-  });
+  cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-canvas'));
   dialVideosPlaying = false;
   lastVideoActiveIdx = -1;
+}
+
+const dialSpriteCache = new Map();
+let dialSpriteTimer = null;
+let dialSpriteFrame = 0;
+
+function stopDialSpriteLoop() {
+  if (dialSpriteTimer !== null) {
+    clearInterval(dialSpriteTimer);
+    dialSpriteTimer = null;
+  }
+}
+
+function drawDialSpriteFrame(canvas, img, frameIdx) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const cols = 6;
+  const tile = 220;
+  const f = frameIdx % 36;
+  const sx = (f % cols) * tile;
+  const sy = Math.floor(f / cols) * tile;
+  ctx.clearRect(0, 0, tile, tile);
+  ctx.drawImage(img, sx, sy, tile, tile, 0, 0, tile, tile);
+}
+
+function loadDialSprite(url, onReady) {
+  let entry = dialSpriteCache.get(url);
+  if (entry) {
+    if (entry.ready) onReady(entry.img);
+    else entry.waiters.push(onReady);
+    return;
+  }
+  const img = new Image();
+  entry = { img, ready: false, waiters: [onReady] };
+  dialSpriteCache.set(url, entry);
+  img.onload = () => {
+    entry.ready = true;
+    const list = entry.waiters.splice(0);
+    list.forEach((cb) => cb(img));
+  };
+  img.src = url;
 }
 
 function setDialVideosSpinning(forcePlay = false) {
   const activeIdx = splashOpen ? getNearestSpokeIndex(wheelAngleDeg) : -1;
   if (!forcePlay && activeIdx === lastVideoActiveIdx) return;
   lastVideoActiveIdx = activeIdx;
+  stopDialSpriteLoop();
+
   for (let i = 0; i < cachedVideoEls.length; i++) {
-    const img = cachedVideoEls[i];
-    const wrap = img.closest('.dial-medallion-wrap');
-    const isActive = splashOpen && i === activeIdx;
-    if (isActive) {
-      img.classList.add('is-active');
-      const targetSrc = img.dataset.anim;
-      if (targetSrc && img.getAttribute('src') !== targetSrc) {
-        img.classList.remove('is-anim-ready');
-        if (wrap) wrap.classList.remove('is-video-playing');
-        img.src = targetSrc;
-      }
-      if (img.complete && img.naturalWidth > 0) {
-        img.classList.add('is-anim-ready');
-        if (wrap) wrap.classList.add('is-video-playing');
-      }
-    } else {
-      img.classList.remove('is-active', 'is-anim-ready');
-      if (wrap) wrap.classList.remove('is-video-playing');
-      if (img.hasAttribute('src')) img.removeAttribute('src');
+    const cvs = cachedVideoEls[i];
+    if (i !== activeIdx) {
+      cvs.classList.remove('is-active', 'is-anim-ready');
     }
   }
+
+  if (!splashOpen || activeIdx < 0 || !cachedVideoEls[activeIdx]) return;
+  const activeCanvas = cachedVideoEls[activeIdx];
+  const spriteUrl = activeCanvas.dataset.sprite;
+  if (!spriteUrl) return;
+  activeCanvas.classList.add('is-active');
+
+  loadDialSprite(spriteUrl, (img) => {
+    if (!splashOpen || getNearestSpokeIndex(wheelAngleDeg) !== activeIdx) return;
+    if (!activeCanvas.classList.contains('is-active')) return;
+    dialSpriteFrame = 0;
+    drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
+    activeCanvas.classList.add('is-anim-ready');
+    stopDialSpriteLoop();
+    dialSpriteTimer = setInterval(() => {
+      if (!splashOpen || !activeCanvas.classList.contains('is-active')) {
+        stopDialSpriteLoop();
+        return;
+      }
+      dialSpriteFrame = (dialSpriteFrame + 1) % 36;
+      drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
+    }, 95);
+  });
 }
 
 function getSplitLastTrainedDays(split) {

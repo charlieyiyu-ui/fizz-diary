@@ -1,10 +1,10 @@
-const CACHE_NAME = 'gym-log-v44';
+const CACHE_NAME = 'gym-log-v45';
 const ASSET_CACHE = 'gym-log-assets-v1';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=44',
-  './app.js?v=44'
+  './styles.css?v=45',
+  './app.js?v=45'
 ];
 
 function isStaticAsset(url) {
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
