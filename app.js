@@ -1115,46 +1115,123 @@ function renderBodyWeightChartSvg(list, large = false) {
   `;
 }
 
+const CARDIO_TYPES = [
+  { id: 'stair', name: '爬楼机', met: 8.8, paramLabel: '档位', paramUnit: '档', defMin: 25, defParam: 8, factor: 0.04 },
+  { id: 'run', name: '跑步', met: 9.5, paramLabel: '速度', paramUnit: 'km/h', defMin: 30, defParam: 9, factor: 0.08 },
+  { id: 'incline', name: '爬坡', met: 7.2, paramLabel: '坡度', paramUnit: '%', defMin: 30, defParam: 12, factor: 0.05 },
+  { id: 'swim', name: '游泳', met: 7.8, paramLabel: '速度/趟', paramUnit: '级', defMin: 35, defParam: 2, factor: 0.08 },
+  { id: 'walk', name: '散步', met: 3.6, paramLabel: '步速', paramUnit: 'km/h', defMin: 40, defParam: 4.5, factor: 0.05 }
+];
+let cardioSelectedId = 'stair';
+let cardioMinutes = 25;
+let cardioParamVal = 8;
+
+function estimateCardioKcal(typeObj, minutes, paramVal) {
+  const latestBw = state.bodyWeights && state.bodyWeights.length
+    ? parseFloat(state.bodyWeights[state.bodyWeights.length - 1].weight)
+    : NaN;
+  const bw = !isNaN(latestBw) && latestBw > 30 ? latestBw : (state.carbPlan?.weight || 70);
+  const min = Math.max(0, Number(minutes) || 0);
+  const delta = (Number(paramVal) || typeObj.defParam) - typeObj.defParam;
+  const effMet = Math.max(2.0, typeObj.met * (1 + delta * typeObj.factor));
+  return { kcal: Math.round(effMet * bw * (min / 60)), bw };
+}
+
 function renderBodyWeightCard() {
-  const bws = state.bodyWeights || [];
-  const { latest, prevDiff, totalDiff } = getWeightChangeStats();
-  let diffText = '点我记体重';
-  if (prevDiff !== null) {
-    diffText = `较上次 ${prevDiff > 0 ? '+' : ''}${prevDiff}kg · 累计 ${totalDiff > 0 ? '+' : ''}${totalDiff}kg`;
-  } else if (latest !== null) {
-    diffText = '已记录 1 次';
-  }
+  if (!Array.isArray(state.cardioLogs)) state.cardioLogs = [];
+  const todayKey = toLocalDateKey();
+  const typeObj = CARDIO_TYPES.find((c) => c.id === cardioSelectedId) || CARDIO_TYPES[0];
+  const { kcal, bw } = estimateCardioKcal(typeObj, cardioMinutes, cardioParamVal);
+  const todayLogs = state.cardioLogs.filter((l) => l.dateKey === todayKey);
+  const todayTotalKcal = todayLogs.reduce((acc, l) => acc + (Number(l.kcal) || 0), 0);
 
   document.getElementById('bodyWeightCard').innerHTML = `
     <div class="bw-header">
       <div>
-        <div class="card-kicker">体重快速记录</div>
-        <div class="bw-val"><span class="dot-num">${latest !== null ? latest : '--'}</span> <span class="muted" style="font-size:13px;">kg</span></div>
+        <div class="card-kicker">有氧记录</div>
+        <div class="bw-val"><span class="dot-num" id="cardioEstKcal">${kcal}</span> <span style="font-size:13px;font-weight:700;">kcal 预计</span></div>
       </div>
-      <span class="card-meta" id="btnGoWeightStats" style="cursor:pointer;">${diffText} ›</span>
+      <span class="card-meta">${todayTotalKcal > 0 ? `今日累计 ${todayTotalKcal} kcal` : `按体重 ${bw}kg 估算`}</span>
     </div>
-    ${renderBodyWeightChartSvg(bws, false)}
-    <div class="bw-input-row">
-      <input type="number" step="0.1" inputmode="decimal" id="inputBodyWeight" placeholder="输入今日体重 kg" />
-      <button class="mini-lime-btn" id="btnLogBw" style="padding:10px 14px;">记体重</button>
+    <div class="cardio-pills" id="cardioPills">
+      ${CARDIO_TYPES.map((c) => `<button class="cardio-pill ${c.id === cardioSelectedId ? 'active' : ''}" data-cid="${c.id}">${c.name}</button>`).join('')}
     </div>
+    <div class="cardio-inputs">
+      <div class="cardio-field">
+        <label>时长 (分钟)</label>
+        <input type="number" id="cardioMinInput" inputmode="numeric" min="1" value="${cardioMinutes}" />
+      </div>
+      <div class="cardio-field">
+        <label>${typeObj.paramLabel} (${typeObj.paramUnit})</label>
+        <input type="number" id="cardioParamInput" inputmode="decimal" step="0.5" value="${cardioParamVal}" />
+      </div>
+      <button class="mini-lime-btn" id="btnLogCardio" style="padding:10px 14px;align-self:end;">记有氧</button>
+    </div>
+    ${
+      todayLogs.length
+        ? `<div class="cardio-log-list">${todayLogs
+            .map(
+              (item) =>
+                `<span class="cardio-log-chip">${escapeHtml(item.name)} ${item.minutes}分钟 (${item.param}${escapeHtml(item.unit)}) · ${item.kcal}kcal <button data-del-cardio="${item.id}" title="删除">×</button></span>`
+            )
+            .join('')}</div>`
+        : ''
+    }
   `;
 
-  document.getElementById('btnGoWeightStats').addEventListener('click', () => {
-    currentTab = 'stats';
-    render();
+  document.querySelectorAll('#cardioPills .cardio-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cardioSelectedId = btn.dataset.cid;
+      const next = CARDIO_TYPES.find((c) => c.id === cardioSelectedId) || CARDIO_TYPES[0];
+      cardioMinutes = next.defMin;
+      cardioParamVal = next.defParam;
+      renderBodyWeightCard();
+    });
   });
 
-  document.getElementById('btnLogBw').addEventListener('click', () => {
-    const val = document.getElementById('inputBodyWeight').value.trim();
-    if (!val || isNaN(parseFloat(val))) {
-      showToast('请输入有效的体重数字');
+  const updateEst = () => {
+    const { kcal: k } = estimateCardioKcal(typeObj, cardioMinutes, cardioParamVal);
+    const el = document.getElementById('cardioEstKcal');
+    if (el) el.textContent = k;
+  };
+
+  document.getElementById('cardioMinInput')?.addEventListener('input', (e) => {
+    cardioMinutes = Math.max(0, parseFloat(e.target.value) || 0);
+    updateEst();
+  });
+  document.getElementById('cardioParamInput')?.addEventListener('input', (e) => {
+    cardioParamVal = parseFloat(e.target.value) || 0;
+    updateEst();
+  });
+
+  document.getElementById('btnLogCardio')?.addEventListener('click', () => {
+    if (cardioMinutes <= 0) {
+      showToast('请输入有氧时长');
       return;
     }
-    upsertBodyWeight(toLocalDateKey(), val);
+    const { kcal: loggedKcal } = estimateCardioKcal(typeObj, cardioMinutes, cardioParamVal);
+    state.cardioLogs.unshift({
+      id: Date.now(),
+      dateKey: todayKey,
+      type: typeObj.id,
+      name: typeObj.name,
+      minutes: cardioMinutes,
+      param: cardioParamVal,
+      unit: typeObj.paramUnit,
+      kcal: loggedKcal
+    });
     saveState();
     renderBodyWeightCard();
-    showToast(`今日体重 ${val}kg 已记录`);
+    showToast(`已记录 ${typeObj.name} ${cardioMinutes} 分钟 · 约 ${loggedKcal} kcal`);
+  });
+
+  document.querySelectorAll('[data-del-cardio]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.delCardio);
+      state.cardioLogs = state.cardioLogs.filter((l) => l.id !== id);
+      saveState();
+      renderBodyWeightCard();
+    });
   });
 }
 
@@ -2447,20 +2524,20 @@ let pendingMainSync = false;
 
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { en: 'CHEST · 胸', label: '胸训练', video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' };
-  if (n.includes('背')) return { en: 'BACK · 背', label: '背训练', video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' };
-  if (n.includes('肩')) return { en: 'SHOULDER · 肩', label: '肩训练', video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' };
-  if (n.includes('腿')) return { en: 'LEGS · 腿', label: '腿训练', video: './assets/tarot-legs.mp4#t=0.05', poster: '' };
-  if (n.includes('臂')) return { en: 'ARMS · 手臂', label: '手臂训练', video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' };
+  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' };
+  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' };
+  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' };
+  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: './assets/tarot-legs.mp4', poster: './assets/tarot-legs.webp' };
+  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' };
   const fallbacks = [
     { video: './assets/tarot-chest.mp4', poster: './assets/tarot-chest.webp' },
     { video: './assets/tarot-back.mp4', poster: './assets/tarot-back.webp' },
     { video: './assets/tarot-shoulder.mp4', poster: './assets/tarot-shoulder.webp' },
     { video: './assets/tarot-arms.mp4', poster: './assets/tarot-arms.webp' },
-    { video: './assets/tarot-legs.mp4#t=0.05', poster: '' }
+    { video: './assets/tarot-legs.mp4', poster: './assets/tarot-legs.webp' }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
-  return { en: n, label: n, video: pick.video, poster: pick.poster };
+  return { cn: n, en: n.toUpperCase(), label: n, video: pick.video, poster: pick.poster };
 }
 
 function buildDialGeometry() {
@@ -2494,10 +2571,10 @@ function buildDialGeometry() {
 
     return `
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
-        <span class="dial-spoke-label">${escapeHtml(meta.en)}</span>
         <div class="dial-sticker">
           <div class="dial-medallion-wrap">
-            <video class="dial-medallion-video" src="${meta.video}"${posterAttr} muted playsinline webkit-playsinline loop preload="auto"></video>
+            <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
+            <video class="dial-medallion-video" src="${meta.video}" muted playsinline webkit-playsinline loop preload="metadata"></video>
           </div>
         </div>
       </div>
@@ -2507,18 +2584,32 @@ function buildDialGeometry() {
   cachedPivotEl = document.getElementById('dialPivot');
   cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
   cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-video'));
+  cachedVideoEls.forEach((v) => {
+    v.muted = true;
+    v.defaultMuted = true;
+    v.addEventListener('playing', () => {
+      if (dialVideosPlaying) v.classList.add('is-playing');
+    });
+  });
   dialVideosPlaying = false;
 }
 
 function setDialVideosSpinning(spinning) {
   if (dialVideosPlaying === spinning) return;
   dialVideosPlaying = spinning;
+  const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
   for (let i = 0; i < cachedVideoEls.length; i++) {
     const v = cachedVideoEls[i];
-    if (spinning) {
+    const spokeDeg = i * dialStepDeg;
+    const rel = Math.abs((((spokeDeg + wheelAngleDeg) % 360) + 540) % 360 - 180);
+    const isNear = i === activeIdx || rel < 80;
+    if (spinning && isNear) {
+      v.muted = true;
+      if (v.readyState >= 2) v.classList.add('is-playing');
       const p = v.play();
       if (p && p.catch) p.catch(() => {});
     } else {
+      v.classList.remove('is-playing');
       v.pause();
     }
   }
@@ -2532,17 +2623,30 @@ function getNearestSpokeIndex(angleDeg) {
 function updateSplashMissionText(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
   const level = getTodayCarbLevel();
-  const meta = getCarbMeta(level);
   const m = state.carbPlan.macros[level];
+  const dialMeta = getDialSplitMeta(split);
 
-  const topCarbEl = document.getElementById('splashTopCarbTag');
+  const cnEl = document.getElementById('dialReadoutCn');
+  const enEl = document.getElementById('dialReadoutEn');
   const titleEl = document.getElementById('splashMissionTitle');
   const metricEl = document.getElementById('splashDotMetric');
   const subEl = document.getElementById('splashMissionSub');
-  if (topCarbEl) topCarbEl.textContent = `${meta.label} · ${m.c}g`;
-  if (titleEl) titleEl.textContent = `今日 · ${split.name}训练`;
+  const enterTextEl = document.getElementById('splashEnterText');
+
+  if (cnEl) cnEl.textContent = dialMeta.cn;
+  if (enEl) enEl.textContent = dialMeta.en;
+  if (titleEl) titleEl.textContent = `已完成 ${doneSets} / ${totalSets} 组`;
   if (metricEl) metricEl.textContent = `${doneSets}/${totalSets}`;
-  if (subEl) subEl.textContent = `动作 ${split.exercises.length} · 容量 ${volume} kg · ${meta.label} ${m.c}g`;
+  if (subEl) {
+    subEl.textContent = volume > 0
+      ? `共 ${split.exercises.length} 个动作 · 已推 ${volume} kg · 碳水目标 ${m.c} g`
+      : `共 ${split.exercises.length} 个动作 · 碳水目标 ${m.c} g`;
+  }
+  if (enterTextEl) {
+    if (doneSets === 0) enterTextEl.textContent = `开始${dialMeta.cn}训练`;
+    else if (doneSets < totalSets) enterTextEl.textContent = `继续${dialMeta.cn}训练`;
+    else enterTextEl.textContent = `查看${dialMeta.cn}记录`;
+  }
 }
 
 function updateDialVisuals() {
@@ -2556,7 +2660,7 @@ function updateDialVisuals() {
     const spokeDeg = i * dialStepDeg;
     const rel = (((spokeDeg + wheelAngleDeg) % 360) + 540) % 360 - 180;
     const absRel = Math.abs(rel);
-    const op = absRel > 95 ? 0.08 : Math.max(0.14, 1 - (absRel / 88) * 0.86);
+    const op = absRel > 95 ? 0.16 : Math.max(0.52, 1 - (absRel / 90) * 0.48);
     el.style.opacity = op.toFixed(2);
     if (i === activeIdx) el.classList.add('active');
     else el.classList.remove('active');
@@ -2676,6 +2780,8 @@ if (dialStageEl) {
     wheelVel = 0;
     wheelSnapTarget = null;
     dialStageEl.setPointerCapture?.(e.pointerId);
+    document.getElementById('dialSwipeTip')?.classList.add('hidden-tip');
+    setDialVideosSpinning(true);
     ensureSplashLoopRunning();
   });
 
@@ -2733,4 +2839,5 @@ render();
 updateCloudUI();
 alignDialToActiveSplit(true);
 ensureSplashLoopRunning();
+setTimeout(() => document.getElementById('dialSwipeTip')?.classList.add('hidden-tip'), 3200);
 if (isCloudLoggedIn() && navigator.onLine) syncWithCloud('auto');

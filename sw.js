@@ -1,14 +1,15 @@
-const CACHE_NAME = 'gym-log-v30';
+const CACHE_NAME = 'gym-log-v32';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=30',
-  './app.js?v=30',
+  './styles.css?v=32',
+  './app.js?v=32',
   './assets/splash-bg.webp',
   './assets/tarot-chest.webp',
   './assets/tarot-back.webp',
   './assets/tarot-shoulder.webp',
   './assets/tarot-arms.webp',
+  './assets/tarot-legs.webp',
   './fizz-script.ttf',
   './brand-evo.woff2',
   './brand-diary.woff2',

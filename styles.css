@@ -2046,7 +2046,7 @@ body.splash-active .app-shell {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: transparent;
+  background: radial-gradient(ellipse 76% 52% at 44% 52%, rgba(245, 230, 204, 0.72) 0%, rgba(245, 230, 204, 0.34) 58%, transparent 100%);
 }
 
 .splash-header {
@@ -2143,34 +2143,70 @@ body.splash-active .app-shell {
   will-change: opacity;
 }
 
-.dial-spoke-label {
+.dial-left-readout {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 108px;
-  text-align: right;
-  font-family: 'TrebuchetMS', 'DreamHanSans', sans-serif;
-  font-size: 13px;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: rgba(20, 20, 20, 0.56);
-  transform: translate3d(-546px, -50%, 0);
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
   pointer-events: none;
-  white-space: nowrap;
 }
 
-.dial-spoke.active .dial-spoke-label {
-  color: #141414;
-  font-size: 15px;
+.dial-readout-kicker {
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 1px;
+  color: #5A5247;
+}
+
+.dial-readout-cn {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.08;
+  color: #141414;
+  margin: 3px 0 4px;
+}
+
+.dial-readout-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'BrandCaps', 'TrebuchetMS', sans-serif;
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  color: #5A5247;
+}
+
+.dial-readout-line {
+  display: inline-block;
+  width: 28px;
+  height: 2.5px;
+  background: #141414;
+}
+
+.dial-swipe-tip {
+  margin-top: 10px;
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 247, 234, 0.9);
+  border: 1.5px solid #141414;
+  font-size: 10px;
+  font-weight: 700;
+  color: #141414;
+  transition: opacity 0.45s ease;
+}
+
+.dial-swipe-tip.hidden-tip {
+  opacity: 0;
 }
 
 .dial-sticker {
   position: absolute;
   left: 0;
   top: 0;
-  width: 150px;
-  transform: translate3d(-373px, -50%, 0);
+  width: 156px;
+  transform: translate3d(-384px, -50%, 0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2180,21 +2216,25 @@ body.splash-active .app-shell {
 }
 
 .dial-spoke.active .dial-sticker {
-  transform: translate3d(-373px, -50%, 0) scale(1.22);
+  transform: translate3d(-384px, -50%, 0) scale(1.26);
 }
 
 .dial-medallion-wrap {
-  width: 114px;
-  height: 114px;
+  position: relative;
+  width: 124px;
+  height: 124px;
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid #141414;
-  background: #141414;
+  background: #F5E6CC;
   box-shadow: 2px 2px 0 #141414;
   pointer-events: none;
 }
 
+.dial-medallion-poster,
 .dial-medallion-video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2202,6 +2242,16 @@ body.splash-active .app-shell {
   display: block;
   pointer-events: none;
   user-select: none;
+  -webkit-user-drag: none;
+}
+
+.dial-medallion-video {
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.dial-medallion-video.is-playing {
+  opacity: 1;
 }
 
 .dial-spoke.active .dial-medallion-wrap {
@@ -2568,4 +2618,86 @@ body.splash-active .app-shell {
   border: 2px solid #141414;
   font-weight: 700;
   box-shadow: 3px 3px 0 #141414;
+}
+
+/* 有氧记录卡片 */
+.cardio-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.cardio-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #141414;
+  background: #FFF7EA;
+  color: #141414;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 1.5px 1.5px 0 #141414;
+}
+
+.cardio-pill.active {
+  background: #F8C947;
+}
+
+.cardio-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.cardio-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #141414;
+  margin-bottom: 4px;
+}
+
+.cardio-field input {
+  width: 100%;
+  background: #FFF7EA;
+  border: 1.5px solid #141414;
+  color: #141414;
+  border-radius: 12px;
+  padding: 8px 6px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cardio-log-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(20, 20, 20, 0.25);
+}
+
+.cardio-log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #FFF7EA;
+  border: 1.5px solid #141414;
+  font-size: 11px;
+  font-weight: 700;
+  color: #141414;
+}
+
+.cardio-log-chip button {
+  border: none;
+  background: none;
+  color: #141414;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
 }
