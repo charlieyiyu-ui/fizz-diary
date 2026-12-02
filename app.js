@@ -1735,7 +1735,6 @@ function render() {
   });
 
   document.getElementById('viewToday').classList.toggle('hidden', currentTab !== 'today');
-  document.getElementById('viewRoutines').classList.toggle('hidden', currentTab !== 'routines');
   document.getElementById('viewCarb').classList.toggle('hidden', currentTab !== 'carb');
   document.getElementById('viewStats').classList.toggle('hidden', currentTab !== 'stats');
 
@@ -1747,8 +1746,6 @@ function render() {
     renderTodayHero(split);
     renderExercises(split);
     renderBodyWeightCard();
-  } else if (currentTab === 'routines') {
-    renderRoutinesView();
   } else if (currentTab === 'carb') {
     renderCarbView();
   } else {
@@ -1957,7 +1954,6 @@ const openSplitsModal = () => {
   modalSplits.classList.remove('hidden');
 };
 document.getElementById('btnManageSplits').addEventListener('click', openSplitsModal);
-document.getElementById('btnManageSplits2').addEventListener('click', openSplitsModal);
 document.getElementById('btnCloseSplitsModal').addEventListener('click', () => {
   modalSplits.classList.add('hidden');
   render();

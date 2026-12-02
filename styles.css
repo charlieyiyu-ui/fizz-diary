@@ -1386,7 +1386,7 @@ h1, h2, h3, strong {
   box-shadow: 4px 4px 0 #141414;
   border-radius: 26px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding: 7px 6px;
   z-index: 50;
 }
