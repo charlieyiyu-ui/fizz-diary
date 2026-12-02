@@ -714,10 +714,7 @@ function renderTodayHero(split) {
     card.innerHTML = `
       <div class="hero-top-bar">
         <span class="hero-kicker">今日 · ${escapeHtml(split.name)}训练</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button class="mini-btn" id="btnOpenSplash" title="全屏3D视图">⤢ 全屏</button>
-          <div class="hero-body-mini" id="heroBodyMini" data-parts="${escapeHtml(partsKey)}">${renderBodyMapSvg(parts, ratio, isComplete)}</div>
-        </div>
+        <div class="hero-body-mini" id="heroBodyMini" data-parts="${escapeHtml(partsKey)}">${renderBodyMapSvg(parts, ratio, isComplete)}</div>
       </div>
       <div class="hero-dot-big dot-num" id="heroDotBig">${doneSets}/${totalSets}</div>
       <div class="hero-unit" id="heroUnitText">动作 ${split.exercises.length} · 容量 ${volume} kg</div>
@@ -731,8 +728,6 @@ function renderTodayHero(split) {
         <circle cx="225" cy="24" r="2.6" fill="#F8C947" stroke="#141414" stroke-width="1"/>
       </svg>
     `;
-    const openBtn = document.getElementById('btnOpenSplash');
-    if (openBtn) openBtn.addEventListener('click', openSplashView);
     const bodyMini = document.getElementById('heroBodyMini');
     if (bodyMini) bodyMini.classList.toggle('complete', isComplete);
     return;
@@ -2567,12 +2562,12 @@ function buildDialGeometry() {
     const tpl = tpls[i % tpls.length];
     const meta = getDialSplitMeta(tpl);
     const deg = i * dialStepDeg;
-    const posterAttr = meta.poster ? ` poster="${meta.poster}"` : '';
+    const bgStyle = meta.poster ? ` style="background-image: url('${meta.poster}')"` : '';
 
     return `
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
         <div class="dial-sticker">
-          <div class="dial-medallion-wrap">
+          <div class="dial-medallion-wrap"${bgStyle}>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
             <video class="dial-medallion-video" src="${meta.video}" muted playsinline webkit-playsinline loop preload="metadata"></video>
           </div>
@@ -2834,6 +2829,39 @@ if (dialStageEl) {
 }
 
 document.getElementById('btnEnterApp')?.addEventListener('click', closeSplashView);
+
+// iOS / 移动端软键盘弹出时自动上移弹窗，防止输入框被键盘遮挡
+(function setupKeyboardAvoidance() {
+  const root = document.documentElement;
+  const updateKbPad = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    root.style.setProperty('--kb-pad', `${kbHeight}px`);
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateKbPad);
+    window.visualViewport.addEventListener('scroll', updateKbPad);
+  }
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (!el || !el.closest || !el.closest('.modal-sheet')) return;
+    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    setTimeout(() => {
+      updateKbPad();
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 180);
+    setTimeout(updateKbPad, 380);
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || !/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+        root.style.setProperty('--kb-pad', '0px');
+      }
+    }, 150);
+  });
+})();
 
 render();
 updateCloudUI();

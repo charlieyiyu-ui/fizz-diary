@@ -1537,7 +1537,7 @@ h1, h2, h3, strong {
   border-top: 1px dashed rgba(20, 20, 20, 0.16);
 }
 
-/* 弹窗 */
+/* 弹窗 (支持 iOS/Android 软键盘弹出自动上移) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1545,12 +1545,17 @@ h1, h2, h3, strong {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-bottom: var(--kb-pad, 0px);
+  transition: padding-bottom 0.18s ease-out;
   z-index: 100;
 }
 
 .modal-sheet {
   width: 100%;
   max-width: 480px;
+  max-height: calc(100dvh - var(--kb-pad, 0px) - 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: #F5E6CC;
   border-top: 2.5px solid #141414;
   border-left: 2px solid #141414;
@@ -2140,7 +2145,6 @@ body.splash-active .app-shell {
   top: 0;
   width: 0;
   height: 0;
-  will-change: opacity;
 }
 
 .dial-left-readout {
@@ -2225,16 +2229,19 @@ body.splash-active .app-shell {
   height: 124px;
   border-radius: 50%;
   overflow: hidden;
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
   border: 2px solid #141414;
-  background: #F5E6CC;
+  background-color: #F5E6CC;
+  background-size: 109% 109%;
+  background-position: center;
+  background-repeat: no-repeat;
   box-shadow: 2px 2px 0 #141414;
   pointer-events: none;
 }
 
 .dial-medallion-poster,
 .dial-medallion-video {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2245,12 +2252,23 @@ body.splash-active .app-shell {
   -webkit-user-drag: none;
 }
 
+.dial-medallion-poster {
+  position: relative;
+  z-index: 1;
+}
+
 .dial-medallion-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  visibility: hidden;
   opacity: 0;
   transition: opacity 0.14s ease;
 }
 
 .dial-medallion-video.is-playing {
+  visibility: visible;
   opacity: 1;
 }
 
