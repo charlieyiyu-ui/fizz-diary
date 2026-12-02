@@ -2107,11 +2107,22 @@ body.splash-active .app-shell {
 
 .dial-pivot {
   position: absolute;
-  right: -244px;
+  right: -215px;
   top: 50%;
   width: 0;
   height: 0;
   will-change: transform;
+}
+
+.dial-ring {
+  position: absolute;
+  left: -461px;
+  top: -461px;
+  width: 922px;
+  height: 922px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(20, 20, 20, 0.14);
+  pointer-events: none;
 }
 
 .dial-ticks,
@@ -2128,14 +2139,16 @@ body.splash-active .app-shell {
   left: 0;
   top: 0;
   width: 14px;
-  height: 1.5px;
-  background: rgba(20, 20, 20, 0.26);
+  height: 2.5px;
+  border-radius: 2px;
+  background: rgba(20, 20, 20, 0.34);
   transform-origin: 0 50%;
 }
 
 .dial-tick.major {
-  width: 28px;
-  height: 2.5px;
+  width: 42px;
+  height: 4px;
+  border-radius: 2px;
   background: #141414;
 }
 
@@ -2216,9 +2229,9 @@ body.splash-active .app-shell {
   position: absolute;
   left: 0;
   top: 0;
-  width: 160px;
-  margin-left: -80px;
-  transform: translate3d(-356px, -50%, 0);
+  width: 156px;
+  margin-left: -78px;
+  transform: translate3d(-335px, -50%, 0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2228,13 +2241,13 @@ body.splash-active .app-shell {
 }
 
 .dial-spoke.active .dial-sticker {
-  transform: translate3d(-356px, -50%, 0) scale(1.22);
+  transform: translate3d(-335px, -50%, 0) scale(1.22);
 }
 
 .dial-medallion-wrap {
   position: relative;
-  width: 160px;
-  height: 160px;
+  width: 156px;
+  height: 156px;
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
