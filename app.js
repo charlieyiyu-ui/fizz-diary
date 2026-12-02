@@ -2569,7 +2569,7 @@ function buildDialGeometry() {
         <div class="dial-sticker">
           <div class="dial-medallion-wrap"${bgStyle}>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
-            <video class="dial-medallion-video" src="${meta.video}" muted playsinline webkit-playsinline loop preload="metadata"></video>
+            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="auto"></video>
           </div>
         </div>
       </div>
@@ -2583,26 +2583,25 @@ function buildDialGeometry() {
     v.muted = true;
     v.defaultMuted = true;
     v.addEventListener('playing', () => {
-      if (dialVideosPlaying) v.classList.add('is-playing');
+      if (splashOpen) v.classList.add('is-playing');
     });
   });
   dialVideosPlaying = false;
+  if (splashOpen) setDialVideosSpinning(true);
 }
 
-function setDialVideosSpinning(spinning) {
-  if (dialVideosPlaying === spinning) return;
-  dialVideosPlaying = spinning;
+function setDialVideosSpinning(forcePlay = false) {
   const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
   for (let i = 0; i < cachedVideoEls.length; i++) {
     const v = cachedVideoEls[i];
-    const spokeDeg = i * dialStepDeg;
-    const rel = Math.abs((((spokeDeg + wheelAngleDeg) % 360) + 540) % 360 - 180);
-    const isNear = i === activeIdx || rel < 80;
-    if (spinning && isNear) {
+    const isActive = splashOpen && i === activeIdx;
+    if (isActive) {
       v.muted = true;
-      if (v.readyState >= 2) v.classList.add('is-playing');
-      const p = v.play();
-      if (p && p.catch) p.catch(() => {});
+      if (v.readyState >= 2 && !v.paused) v.classList.add('is-playing');
+      if (forcePlay || v.paused) {
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      }
     } else {
       v.classList.remove('is-playing');
       v.pause();
@@ -2724,7 +2723,7 @@ function ensureSplashLoopRunning() {
       }
     }
     updateDialVisuals();
-    setDialVideosSpinning(moving);
+    setDialVideosSpinning();
     if (moving) {
       splashRafId = requestAnimationFrame(frame);
     } else {

@@ -2230,7 +2230,6 @@ body.splash-active .app-shell {
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
-  -webkit-mask-image: -webkit-radial-gradient(white, black);
   border: 2px solid #141414;
   background-color: #F5E6CC;
   background-size: 109% 109%;
