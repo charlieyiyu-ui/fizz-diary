@@ -2322,7 +2322,7 @@ function buildDialGeometry() {
     ticksEl.innerHTML = Array.from({ length: 72 }, (_, i) => {
       const deg = i * 5;
       const isMajor = i % 9 === 0;
-      return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-486px, -50%)"></div>`;
+      return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-406px, -50%)"></div>`;
     }).join('');
   }
 
