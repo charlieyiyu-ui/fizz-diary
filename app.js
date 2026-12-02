@@ -2555,7 +2555,7 @@ function buildDialGeometry() {
   ticksEl.innerHTML = Array.from({ length: totalTicks }, (_, i) => {
     const deg = i * tickStep;
     const isMajor = i % ticksPerSpoke === 0;
-    return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-426px, -50%)"></div>`;
+    return `<div class="dial-tick ${isMajor ? 'major' : ''}" style="transform: rotate(${deg}deg) translate(-476px, -50%)"></div>`;
   }).join('');
 
   spokesEl.innerHTML = Array.from({ length: count }, (_, i) => {

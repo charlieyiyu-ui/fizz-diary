@@ -2107,7 +2107,7 @@ body.splash-active .app-shell {
 
 .dial-pivot {
   position: absolute;
-  right: -190px;
+  right: -210px;
   top: 50%;
   width: 0;
   height: 0;
@@ -2150,8 +2150,7 @@ body.splash-active .app-shell {
 .dial-left-readout {
   position: absolute;
   left: 18px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: calc(50% - 90px);
   z-index: 4;
   pointer-events: none;
 }
@@ -2209,8 +2208,8 @@ body.splash-active .app-shell {
   position: absolute;
   left: 0;
   top: 0;
-  width: 156px;
-  transform: translate3d(-384px, -50%, 0);
+  width: 176px;
+  transform: translate3d(-368px, -50%, 0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2220,13 +2219,13 @@ body.splash-active .app-shell {
 }
 
 .dial-spoke.active .dial-sticker {
-  transform: translate3d(-384px, -50%, 0) scale(1.26);
+  transform: translate3d(-368px, -50%, 0) scale(1.24);
 }
 
 .dial-medallion-wrap {
   position: relative;
-  width: 124px;
-  height: 124px;
+  width: 146px;
+  height: 146px;
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
