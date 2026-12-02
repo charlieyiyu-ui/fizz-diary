@@ -379,9 +379,7 @@ function restoreInlineFooterLeft(exId) {
   const ex = split && split.exercises.find((e) => e.id === exId);
   const slot = document.querySelector(`.ex-footer-left[data-ex-id="${CSS.escape(exId)}"]`);
   if (!slot || !ex) return;
-  slot.innerHTML = ex.unilateral
-    ? getImbalanceBadge(ex)
-    : `<span class="imbalance-pill">休${ex.restSec || 60}s</span>`;
+  slot.innerHTML = `<span class="imbalance-pill">休${ex.restSec || 60}s</span>`;
 }
 
 function updateInlineRestDom(remain) {
@@ -892,7 +890,7 @@ function renderExercises(split) {
 
     const footerLeftHtml = restExId === ex.id && (restEndAt || restPaused)
       ? getInlineRestHtml(ex)
-      : (ex.unilateral ? getImbalanceBadge(ex) : `<span class="imbalance-pill">休${ex.restSec || 60}s</span>`);
+      : `<span class="imbalance-pill">休${ex.restSec || 60}s</span>`;
 
     const footerHtml = `
       <div class="ex-footer">
@@ -913,10 +911,6 @@ function renderExercises(split) {
         ex.sets[sIdx][field] = e.target.value;
         saveState();
         renderTodayHero(split);
-        if (ex.unilateral && restExId !== ex.id) {
-          const pill = card.querySelector('.ex-footer-left .imbalance-pill');
-          if (pill) pill.outerHTML = getImbalanceBadge(ex);
-        }
       });
     });
 

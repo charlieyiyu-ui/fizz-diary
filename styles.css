@@ -107,7 +107,7 @@ h1, h2, h3, strong {
 }
 
 .lime {
-  color: #f0abfc;
+  color: #141414;
 }
 
 .muted {
@@ -118,18 +118,14 @@ h1, h2, h3, strong {
   font-size: 12px;
 }
 
-/* 点阵 LED 数字风格（复刻参考图 3.3 / 234 / 5.5） */
+/* 清晰粗体等宽数字风格 */
 .dot-num {
-  font-family: "TrebuchetMS", sans-serif;
+  font-family: "TrebuchetMS", -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
+  letter-spacing: 0.4px;
   color: #141414;
   display: inline-block;
-  -webkit-mask-image: radial-gradient(circle, #000 1.25px, transparent 1.45px);
-  -webkit-mask-size: 3.3px 3.3px;
-  mask-image: radial-gradient(circle, #000 1.25px, transparent 1.45px);
-  mask-size: 3.3px 3.3px;
 }
 
 /* 顶部栏 */
