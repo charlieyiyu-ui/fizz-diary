@@ -1,14 +1,20 @@
-const CACHE_NAME = 'gym-log-v46';
+const CACHE_NAME = 'gym-log-v47';
 const ASSET_CACHE = 'gym-log-assets-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=46',
-  './app.js?v=46'
+  './styles.css?v=47',
+  './app.js?v=47'
 ];
 
-function isStaticAsset(url) {
-  return /\.(?:webp|woff2|ttf|png|svg|mp4)(?:\?.*)?$/i.test(url);
+function isSameOriginStaticAsset(url) {
+  try {
+    const u = new URL(url);
+    if (u.origin !== self.location.origin) return false;
+    return /\.(?:webp|woff2|ttf|png|svg)$/i.test(u.pathname);
+  } catch (_) {
+    return false;
+  }
 }
 
 function isVersionedShell(url) {
@@ -38,8 +44,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = event.request.url;
+  try {
+    if (new URL(reqUrl).origin !== self.location.origin) return;
+  } catch (_) {
+    return;
+  }
 
-  if (isStaticAsset(reqUrl)) {
+  if (isSameOriginStaticAsset(reqUrl)) {
     event.respondWith(
       caches.open(ASSET_CACHE).then((cache) =>
         cache.match(event.request).then((cached) => {

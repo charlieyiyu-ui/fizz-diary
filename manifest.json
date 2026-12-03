@@ -1,11 +1,11 @@
 {
-  "name": "Fizz's mysterious diary",
+  "name": "Fizz's EVOLUTION DIARY",
   "short_name": "Fizz's Diary",
   "description": "极简 iPhone 全身健身训练记录、肌群分布与周容量统计 PWA",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#F5E6CC",
+  "theme_color": "#F5E6CC",
   "orientation": "portrait",
   "icons": [
     {

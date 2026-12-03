@@ -2578,22 +2578,30 @@ let dialVideosPlaying = false;
 let lastVideoActiveIdx = -1;
 let pendingMainSync = false;
 
+const COS_VIDEOS = {
+  chest: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-8565-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E3%80%82%E4%BF%9D%E7%95%99%E9%BB%91%E8%89%B2%E5%8D%95%E7%9C%BC%E7%89%9B%E4%BB%94%E3%80%81%E7%8E%AB%E7%BA%A2%E9%A2%86%E5%B7%BE%E3%80%81%E9%BB%84%E8%89%B2%E6%9D%A0%E9%93%83%E5%92%8C%E7%8F%8A%E7%91%9A%E7%BA%A2%E9%95%BF%E5%87%B3%E3%80%82%E9%87%87%E7%94%A8_1930....mp4',
+  back: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-2199-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E5%92%8C%E5%B0%BE%E5%B8%A7%E3%80%82%E7%89%9B%E4%BB%94%E4%BF%9D%E6%8C%81%E6%AD%A3%E9%9D%A2%E5%9D%90%E5%A7%BF%EF%BC%8C%E7%99%BD%E6%89%8B%E5%AE%BD%E6%8F%A1%E9%BB%91%E8%89%B2%E6%A8%AA%E6%9D%86%E3%80%82%E5%8E%9F%E5%9B%BE%E5%B7%B2%E7%BB%8F%E6%98%AF%E6%8B%89%E5%88%B0%E8%83%B8%E5%89%8D%E7%9A%84%E5%A7%BF....mp4',
+  shoulder: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-7360-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E5%92%8C%E5%B0%BE%E5%B8%A7%E3%80%82%E9%BB%91%E8%89%B2%E7%89%9B%E4%BB%94%E5%B7%B2%E7%BB%8F%E7%AB%99%E5%9C%A8_Y_%E4%B8%BE%E9%A1%B6%E7%82%B9%EF%BC%8C%E7%B2%89%E8%89%B2%E5%8F%8C%E6%8B%B3%E5%88%86%E5%88%AB%E4%BD%8D%E4%BA%8E%E5%8D%81%E7%82%B9%E9%92%9F%E5%92%8C%E4%B8%A4%E7%82%B9....mp4',
+  arms: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-2593-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B0%BE%E5%B8%A7%E3%80%82%E7%94%BB%E9%9D%A2%E5%B7%A6%E4%BE%A7%E7%9A%84%E7%B2%89%E8%89%B2%E6%8B%B3%E5%A4%B4%E6%8F%A1%E7%9D%80%E5%93%91%E9%93%83%EF%BC%8C%E5%B7%B2%E7%BB%8F%E5%BC%AF%E4%B8%BE%E5%88%B0%E9%A1%B6%E7%82%B9%E3%80%82%E6%95%B4%E6%AE%B5%E5%8F%AA%E5%81%9A%E4%B8%80%E6%AC%A1%E2%80%9C%E6%85%A2%E6%94%BE....mp4',
+  legs: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-1291-Inside_a_circular_vintage_tarot_medallio....mp4'
+};
+
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' };
-  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' };
-  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' };
-  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' };
-  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' };
+  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: COS_VIDEOS.chest, sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' };
+  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: COS_VIDEOS.back, sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' };
+  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: COS_VIDEOS.shoulder, sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' };
+  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: COS_VIDEOS.legs, sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' };
+  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: COS_VIDEOS.arms, sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' };
   const fallbacks = [
-    { sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' },
-    { sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' },
-    { sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' },
-    { sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' },
-    { sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' }
+    { video: COS_VIDEOS.chest, sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' },
+    { video: COS_VIDEOS.back, sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' },
+    { video: COS_VIDEOS.shoulder, sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' },
+    { video: COS_VIDEOS.arms, sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' },
+    { video: COS_VIDEOS.legs, sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
-  return { cn: n, en: n.toUpperCase(), label: n, sprite: pick.sprite, poster: pick.poster };
+  return { cn: n, en: n.toUpperCase(), label: n, video: pick.video, sprite: pick.sprite, poster: pick.poster };
 }
 
 function buildDialGeometry() {
@@ -2630,6 +2638,7 @@ function buildDialGeometry() {
       <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
         <div class="dial-sticker">
           <div class="dial-medallion-wrap"${bgStyle}>
+            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="metadata"></video>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
             <canvas class="dial-medallion-canvas" width="180" height="180" data-sprite="${meta.sprite}"></canvas>
           </div>
@@ -2641,10 +2650,31 @@ function buildDialGeometry() {
   cachedPivotEl = document.getElementById('dialPivot');
   cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
   cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-canvas'));
+  cachedRealVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-video'));
+  cachedRealVideoEls.forEach((v) => {
+    v.muted = true;
+    v.defaultMuted = true;
+    const wrap = v.closest('.dial-medallion-wrap');
+    const markLiveVideo = () => {
+      if (splashOpen && v.classList.contains('is-active') && !v.paused && v.currentTime > 0) {
+        if (wrap) wrap.classList.add('is-video-playing');
+        stopDialSpriteLoop();
+      }
+    };
+    v.addEventListener('playing', markLiveVideo);
+    v.addEventListener('timeupdate', markLiveVideo);
+    v.addEventListener('canplay', () => {
+      if (splashOpen && v.classList.contains('is-active') && v.paused) {
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    });
+  });
   dialVideosPlaying = false;
   lastVideoActiveIdx = -1;
 }
 
+let cachedRealVideoEls = [];
 const dialSpriteCache = new Map();
 let dialSpriteTimer = null;
 let dialSpriteFrame = 0;
@@ -2686,6 +2716,26 @@ function loadDialSprite(url, onReady) {
   img.src = url;
 }
 
+function unlockDialVideosOnGesture() {
+  if (!splashOpen || !cachedRealVideoEls.length) return;
+  const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
+  for (let i = 0; i < cachedRealVideoEls.length; i++) {
+    const v = cachedRealVideoEls[i];
+    if (i === activeIdx || v.dataset.unlocked === '1') continue;
+    v.muted = true;
+    v.defaultMuted = true;
+    try {
+      const p = v.play();
+      if (p && p.then) {
+        p.then(() => {
+          v.dataset.unlocked = '1';
+          if (!v.classList.contains('is-active')) v.pause();
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+}
+
 function setDialVideosSpinning(forcePlay = false) {
   const activeIdx = splashOpen ? getNearestSpokeIndex(wheelAngleDeg) : -1;
   if (!forcePlay && activeIdx === lastVideoActiveIdx) return;
@@ -2694,33 +2744,67 @@ function setDialVideosSpinning(forcePlay = false) {
 
   for (let i = 0; i < cachedVideoEls.length; i++) {
     const cvs = cachedVideoEls[i];
+    const v = cachedRealVideoEls[i];
+    const wrap = cvs.closest('.dial-medallion-wrap');
     if (i !== activeIdx) {
       cvs.classList.remove('is-active', 'is-anim-ready');
+      if (wrap) wrap.classList.remove('is-video-playing');
+      if (v) {
+        v.autoplay = false;
+        v.classList.remove('is-active');
+        if (!v.paused) v.pause();
+      }
     }
   }
 
   if (!splashOpen || activeIdx < 0 || !cachedVideoEls[activeIdx]) return;
   const activeCanvas = cachedVideoEls[activeIdx];
+  const activeVideo = cachedRealVideoEls[activeIdx];
+  const activeWrap = activeCanvas.closest('.dial-medallion-wrap');
   const spriteUrl = activeCanvas.dataset.sprite;
-  if (!spriteUrl) return;
   activeCanvas.classList.add('is-active');
 
-  loadDialSprite(spriteUrl, (img) => {
-    if (!splashOpen || getNearestSpokeIndex(wheelAngleDeg) !== activeIdx) return;
-    if (!activeCanvas.classList.contains('is-active')) return;
-    dialSpriteFrame = 0;
-    drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
-    activeCanvas.classList.add('is-anim-ready');
-    stopDialSpriteLoop();
-    dialSpriteTimer = setInterval(() => {
-      if (!splashOpen || !activeCanvas.classList.contains('is-active')) {
-        stopDialSpriteLoop();
-        return;
+  // 1) 启动腾讯云 COS 原版 24fps 高清 MP4
+  let liveVideoReady = false;
+  if (activeVideo) {
+    activeVideo.muted = true;
+    activeVideo.defaultMuted = true;
+    activeVideo.autoplay = true;
+    if (activeVideo.preload !== 'auto') activeVideo.preload = 'auto';
+    activeVideo.classList.add('is-active');
+    if (activeVideo.readyState >= 2 && !activeVideo.paused && activeVideo.currentTime > 0) {
+      liveVideoReady = true;
+      if (activeWrap) activeWrap.classList.add('is-video-playing');
+    } else if (forcePlay || activeVideo.paused) {
+      const p = activeVideo.play();
+      if (p && p.then) {
+        p.then(() => {
+          activeVideo.dataset.unlocked = '1';
+        }).catch(() => {});
       }
-      dialSpriteFrame = (dialSpriteFrame + 1) % 25;
+    }
+  }
+
+  // 2) 若高清视频还在缓冲或被省电模式拦截，用轻量雪碧图即时兜底播放
+  if (!liveVideoReady && spriteUrl) {
+    loadDialSprite(spriteUrl, (img) => {
+      if (!splashOpen || getNearestSpokeIndex(wheelAngleDeg) !== activeIdx) return;
+      if (!activeCanvas.classList.contains('is-active')) return;
+      if (activeWrap && activeWrap.classList.contains('is-video-playing')) return;
+      dialSpriteFrame = 0;
       drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
-    }, 115);
-  });
+      activeCanvas.classList.add('is-anim-ready');
+      stopDialSpriteLoop();
+      dialSpriteTimer = setInterval(() => {
+        if (!splashOpen || !activeCanvas.classList.contains('is-active') || (activeWrap && activeWrap.classList.contains('is-video-playing'))) {
+          stopDialSpriteLoop();
+          return;
+        }
+        dialSpriteFrame = (dialSpriteFrame + 1) % 25;
+        drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
+      }, 115);
+    });
+  }
 }
 
 function getSplitLastTrainedDays(split) {
@@ -2925,6 +3009,7 @@ if (dialStageEl) {
     wheelSnapTarget = null;
     dialStageEl.setPointerCapture?.(e.pointerId);
     document.getElementById('dialSwipeTip')?.classList.add('hidden-tip');
+    unlockDialVideosOnGesture();
     ensureSplashLoopRunning();
   });
 
@@ -2966,6 +3051,10 @@ if (dialStageEl) {
 
   dialStageEl.addEventListener('pointerup', finishDialDrag);
   dialStageEl.addEventListener('pointercancel', finishDialDrag);
+  dialStageEl.addEventListener('touchend', () => {
+    unlockDialVideosOnGesture();
+    if (splashOpen && !wheelDragging) setDialVideosSpinning(true);
+  }, { passive: true });
   dialStageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
     const dir = e.deltaY > 0 ? 1 : -1;
