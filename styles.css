@@ -2236,7 +2236,7 @@ body.splash-active .app-shell {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.44s cubic-bezier(0.34, 1.65, 0.64, 1);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -2370,13 +2370,7 @@ body.splash-active .app-shell {
 }
 
 .dial-spoke.active .dial-medallion-wrap {
-  animation: medallionSpring 0.44s cubic-bezier(0.34, 1.65, 0.64, 1);
-}
-
-@keyframes medallionSpring {
-  0% { transform: scale(0.92); }
-  55% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+  box-shadow: 3px 3px 0 #141414;
 }
 
 .dial-badge-pill {

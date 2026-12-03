@@ -2760,23 +2760,20 @@ function loadDialSprite(url, onReady) {
   img.src = url;
 }
 
-function unlockDialVideosOnGesture() {
-  if (!splashOpen || !cachedRealVideoEls.length) return;
-  const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
-  for (let i = 0; i < cachedRealVideoEls.length; i++) {
+function pauseActiveDialMedia() {
+  stopDialSpriteLoop();
+  lastVideoActiveIdx = -1;
+  for (let i = 0; i < cachedVideoEls.length; i++) {
+    const cvs = cachedVideoEls[i];
     const v = cachedRealVideoEls[i];
-    if (!v || i === activeIdx || v.dataset.unlocked === '1') continue;
-    v.muted = true;
-    v.defaultMuted = true;
-    try {
-      const p = v.play();
-      if (p && p.then) {
-        p.then(() => {
-          v.dataset.unlocked = '1';
-          if (!v.classList.contains('is-active')) v.pause();
-        }).catch(() => {});
-      }
-    } catch (_) {}
+    const wrap = cvs ? cvs.closest('.dial-medallion-wrap') : null;
+    if (cvs) cvs.classList.remove('is-active', 'is-anim-ready');
+    if (wrap) wrap.classList.remove('is-video-playing');
+    if (v) {
+      v.autoplay = false;
+      v.classList.remove('is-active');
+      if (!v.paused) v.pause();
+    }
   }
 }
 
@@ -2938,10 +2935,15 @@ function updateDialVisuals() {
     const spokeDeg = i * dialStepDeg;
     const rel = (((spokeDeg + wheelAngleDeg) % 360) + 540) % 360 - 180;
     const absRel = Math.abs(rel);
-    const op = absRel > 95 ? 0.16 : Math.max(0.52, 1 - (absRel / 90) * 0.48);
-    el.style.opacity = op.toFixed(2);
-    if (i === activeIdx) el.classList.add('active');
-    else el.classList.remove('active');
+    const opStr = (absRel > 95 ? 0.16 : Math.max(0.52, 1 - (absRel / 90) * 0.48)).toFixed(2);
+    if (el.dataset.lastOp !== opStr) {
+      el.dataset.lastOp = opStr;
+      el.style.opacity = opStr;
+    }
+    const shouldBeActive = i === activeIdx;
+    if (el.classList.contains('active') !== shouldBeActive) {
+      el.classList.toggle('active', shouldBeActive);
+    }
   }
 
   if (activeIdx !== lastSnappedSpokeIdx) {
@@ -2989,22 +2991,26 @@ function renderSplashData() {
 
 function ensureSplashLoopRunning() {
   if (splashRafId !== null || !splashOpen) return;
-  function frame() {
+  let prevTs = performance.now();
+  function frame(nowTs) {
     if (!splashOpen) {
       splashRafId = null;
       return;
     }
+    const dt = Math.min(0.05, Math.max(0.004, (nowTs - prevTs) / 1000));
+    prevTs = nowTs;
+    const dtFactor = dt * 60;
     let moving = wheelDragging;
     if (!wheelDragging) {
-      if (Math.abs(wheelVel) > 0.18) {
-        wheelAngleDeg += wheelVel;
-        wheelVel *= 0.91;
+      if (Math.abs(wheelVel) > 0.14) {
+        wheelAngleDeg += wheelVel * dtFactor;
+        wheelVel *= Math.pow(0.91, dtFactor);
         wheelSnapTarget = Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
         moving = true;
       } else if (wheelSnapTarget !== null) {
         const diff = wheelSnapTarget - wheelAngleDeg;
         if (Math.abs(diff) > 0.08) {
-          wheelAngleDeg += diff * 0.18;
+          wheelAngleDeg += diff * (1 - Math.pow(0.8, dtFactor));
           moving = true;
         } else {
           wheelAngleDeg = wheelSnapTarget;
@@ -3056,34 +3062,43 @@ function closeSplashView() {
 const dialStageEl = document.getElementById('dialStage');
 if (dialStageEl) {
   let lastY = 0;
+  let lastMoveTs = 0;
+  let downSpokeEl = null;
 
   dialStageEl.addEventListener('pointerdown', (e) => {
     wheelDragging = true;
     lastY = e.clientY;
+    lastMoveTs = performance.now();
+    downSpokeEl = e.target && e.target.closest ? e.target.closest('.dial-spoke') : null;
     wheelMovedDist = 0;
     wheelVel = 0;
     wheelSnapTarget = null;
     dialStageEl.setPointerCapture?.(e.pointerId);
     document.getElementById('dialSwipeTip')?.classList.add('hidden-tip');
-    unlockDialVideosOnGesture();
+    pauseActiveDialMedia();
     ensureSplashLoopRunning();
   });
 
   dialStageEl.addEventListener('pointermove', (e) => {
     if (!wheelDragging) return;
+    const now = performance.now();
     const dy = e.clientY - lastY;
     lastY = e.clientY;
     wheelMovedDist += Math.abs(dy);
     const step = -dy * 0.34;
     wheelAngleDeg += step;
-    wheelVel = step * 0.85;
+    const elapsed = Math.max(8, now - lastMoveTs);
+    lastMoveTs = now;
+    const instVel = (step / elapsed) * 16.67;
+    wheelVel = wheelVel * 0.4 + instVel * 0.6;
   });
 
   const finishDialDrag = (e) => {
     if (!wheelDragging) return;
     wheelDragging = false;
+    if (performance.now() - lastMoveTs > 60) wheelVel = 0;
     if (wheelMovedDist < 8) {
-      const spokeEl = e.target && e.target.closest ? e.target.closest('.dial-spoke') : null;
+      const spokeEl = downSpokeEl || (e.target && e.target.closest ? e.target.closest('.dial-spoke') : null);
       if (spokeEl) {
         const idx = Number(spokeEl.dataset.spokeIdx);
         const curIdx = getNearestSpokeIndex(wheelAngleDeg);
@@ -3108,11 +3123,11 @@ if (dialStageEl) {
   dialStageEl.addEventListener('pointerup', finishDialDrag);
   dialStageEl.addEventListener('pointercancel', finishDialDrag);
   dialStageEl.addEventListener('touchend', () => {
-    unlockDialVideosOnGesture();
-    if (splashOpen && !wheelDragging) setDialVideosSpinning(true);
+    if (splashOpen && !wheelDragging && splashRafId === null) setDialVideosSpinning(true);
   }, { passive: true });
   dialStageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
+    pauseActiveDialMedia();
     const dir = e.deltaY > 0 ? 1 : -1;
     const base = wheelSnapTarget !== null ? wheelSnapTarget : Math.round(wheelAngleDeg / dialStepDeg) * dialStepDeg;
     wheelSnapTarget = base + dir * dialStepDeg;
