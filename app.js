@@ -2578,27 +2578,21 @@ let dialVideosPlaying = false;
 let lastVideoActiveIdx = -1;
 let pendingMainSync = false;
 
-const COS_VIDEOS = {
-  chest: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-8565-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E3%80%82%E4%BF%9D%E7%95%99%E9%BB%91%E8%89%B2%E5%8D%95%E7%9C%BC%E7%89%9B%E4%BB%94%E3%80%81%E7%8E%AB%E7%BA%A2%E9%A2%86%E5%B7%BE%E3%80%81%E9%BB%84%E8%89%B2%E6%9D%A0%E9%93%83%E5%92%8C%E7%8F%8A%E7%91%9A%E7%BA%A2%E9%95%BF%E5%87%B3%E3%80%82%E9%87%87%E7%94%A8_1930....mp4',
-  back: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-2199-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E5%92%8C%E5%B0%BE%E5%B8%A7%E3%80%82%E7%89%9B%E4%BB%94%E4%BF%9D%E6%8C%81%E6%AD%A3%E9%9D%A2%E5%9D%90%E5%A7%BF%EF%BC%8C%E7%99%BD%E6%89%8B%E5%AE%BD%E6%8F%A1%E9%BB%91%E8%89%B2%E6%A8%AA%E6%9D%86%E3%80%82%E5%8E%9F%E5%9B%BE%E5%B7%B2%E7%BB%8F%E6%98%AF%E6%8B%89%E5%88%B0%E8%83%B8%E5%89%8D%E7%9A%84%E5%A7%BF....mp4',
-  shoulder: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-7360-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E5%92%8C%E5%B0%BE%E5%B8%A7%E3%80%82%E9%BB%91%E8%89%B2%E7%89%9B%E4%BB%94%E5%B7%B2%E7%BB%8F%E7%AB%99%E5%9C%A8_Y_%E4%B8%BE%E9%A1%B6%E7%82%B9%EF%BC%8C%E7%B2%89%E8%89%B2%E5%8F%8C%E6%8B%B3%E5%88%86%E5%88%AB%E4%BD%8D%E4%BA%8E%E5%8D%81%E7%82%B9%E9%92%9F%E5%92%8C%E4%B8%A4%E7%82%B9....mp4',
-  arms: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-2593-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B0%BE%E5%B8%A7%E3%80%82%E7%94%BB%E9%9D%A2%E5%B7%A6%E4%BE%A7%E7%9A%84%E7%B2%89%E8%89%B2%E6%8B%B3%E5%A4%B4%E6%8F%A1%E7%9D%80%E5%93%91%E9%93%83%EF%BC%8C%E5%B7%B2%E7%BB%8F%E5%BC%AF%E4%B8%BE%E5%88%B0%E9%A1%B6%E7%82%B9%E3%80%82%E6%95%B4%E6%AE%B5%E5%8F%AA%E5%81%9A%E4%B8%80%E6%AC%A1%E2%80%9C%E6%85%A2%E6%94%BE....mp4',
-  legs: 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-02-1291-Inside_a_circular_vintage_tarot_medallio....mp4'
-};
+const COS_ASSET_BASE = 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/workout-tracker/assets';
 
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: COS_VIDEOS.chest, sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' };
-  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: COS_VIDEOS.back, sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' };
-  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: COS_VIDEOS.shoulder, sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' };
-  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: COS_VIDEOS.legs, sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' };
-  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: COS_VIDEOS.arms, sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' };
+  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: `${COS_ASSET_BASE}/tarot-chest-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-chest.webp` };
+  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: `${COS_ASSET_BASE}/tarot-back-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-back.webp` };
+  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: `${COS_ASSET_BASE}/tarot-shoulder-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` };
+  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: `${COS_ASSET_BASE}/tarot-legs-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
+  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: `${COS_ASSET_BASE}/tarot-arms-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-arms.webp` };
   const fallbacks = [
-    { video: COS_VIDEOS.chest, sprite: './assets/tarot-chest-sprite.webp', poster: './assets/tarot-chest.webp' },
-    { video: COS_VIDEOS.back, sprite: './assets/tarot-back-sprite.webp', poster: './assets/tarot-back.webp' },
-    { video: COS_VIDEOS.shoulder, sprite: './assets/tarot-shoulder-sprite.webp', poster: './assets/tarot-shoulder.webp' },
-    { video: COS_VIDEOS.arms, sprite: './assets/tarot-arms-sprite.webp', poster: './assets/tarot-arms.webp' },
-    { video: COS_VIDEOS.legs, sprite: './assets/tarot-legs-sprite.webp', poster: './assets/tarot-legs.webp' }
+    { video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: `${COS_ASSET_BASE}/tarot-chest-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-chest.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: `${COS_ASSET_BASE}/tarot-back-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-back.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: `${COS_ASSET_BASE}/tarot-shoulder-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: `${COS_ASSET_BASE}/tarot-arms-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-arms.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: `${COS_ASSET_BASE}/tarot-legs-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-legs.webp` }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
   return { cn: n, en: n.toUpperCase(), label: n, video: pick.video, sprite: pick.sprite, poster: pick.poster };

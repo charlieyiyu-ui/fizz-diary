@@ -2023,7 +2023,7 @@ body.splash-active .app-shell {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: #F5E6CC url("./assets/splash-bg.webp") center / cover no-repeat;
+  background: #F5E6CC url("https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/workout-tracker/assets/splash-bg.webp") center / cover no-repeat;
   display: flex;
   justify-content: center;
   align-items: stretch;
