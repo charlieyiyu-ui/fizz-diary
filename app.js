@@ -711,16 +711,18 @@ function getTodayCardioSummary(dateKey = toLocalDateKey()) {
 function renderTodayHero(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
   const cardio = getTodayCardioSummary();
-  const isCardioOnly = totalSets === 0 && (split.exercises.length === 0 || split.name.includes('有氧'));
+  const isCardioOnly = totalSets === 0 && (split.name || '').includes('有氧');
   const hasCardio = cardio.logs.length > 0;
   const parts = Array.from(new Set(split.exercises.map((e) => e.bodyPart)));
-  const ratio = totalSets > 0 ? doneSets / totalSets : (hasCardio ? 1 : 0);
-  const isComplete = totalSets > 0 ? doneSets === totalSets : hasCardio;
+  const ratio = totalSets > 0 ? doneSets / totalSets : (isCardioOnly && hasCardio ? 1 : 0);
+  const isComplete = totalSets > 0 ? doneSets === totalSets : (isCardioOnly && hasCardio);
   const partsKey = parts.join(',');
   const heroBigText = isCardioOnly ? `${cardio.totalKcal} kcal` : `${doneSets}/${totalSets}`;
   const heroUnitText = isCardioOnly
     ? (hasCardio ? `有氧 ${cardio.logs.length} 项 · ${cardio.totalMin} 分钟 · ${cardio.totalKcal} kcal` : '未记有氧 · 在下方「有氧记录」点记有氧')
-    : (hasCardio ? `动作 ${split.exercises.length} · 容量 ${volume} kg · 有氧 ${cardio.totalKcal} kcal` : `动作 ${split.exercises.length} · 容量 ${volume} kg`);
+    : split.exercises.length === 0
+      ? '暂无动作 · 点下方「添加动作」开始编排'
+      : (hasCardio ? `动作 ${split.exercises.length} · 容量 ${volume} kg · 有氧 ${cardio.totalKcal} kcal` : `动作 ${split.exercises.length} · 容量 ${volume} kg`);
   const card = document.getElementById('todayHeroCard');
 
   if (card.dataset.splitId !== split.id || !document.getElementById('heroDotBig')) {
@@ -2617,24 +2619,18 @@ let lastVideoActiveIdx = -1;
 let pendingMainSync = false;
 
 const COS_ASSET_BASE = 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/workout-tracker/assets';
+const COS_CARDIO_VIDEO = 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.com/jimeng-2026-12-03-5279-%E4%BB%A5%E5%8F%82%E8%80%83%E5%9B%BE%E4%B8%BA%E9%A6%96%E5%B8%A7%E3%80%82%E7%8B%AC%E7%9C%BC%E7%89%9B%E4%BB%94%E4%BB%8E%E4%B8%80%E8%86%9D%E5%BE%AE%E6%8A%AC%E3%80%81%E5%8F%8C%E9%9D%B4%E8%85%BE%E7%A9%BA%E7%9A%84%E5%A7%BF%E5%8A%BF%E8%BD%BB%E8%BD%BB%E8%90%BD%E5%9C%B0%EF%BC%8C%E6%8E%A5%E7%9D%80%E8%B8%A9%E7%9D%80%E5%9D%87%E5%8C%80%E7%9A%84%E6%8B%8D%E5%AD%90%EF%BC%8C....mp4';
 
 function getDialSplitMeta(tpl) {
-  const n = tpl.name || '';
+  const n = (tpl.name || '').trim();
   if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: './assets/tarot-chest-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-chest.webp` };
   if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: './assets/tarot-back-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-back.webp` };
   if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: './assets/tarot-shoulder-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` };
   if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
   if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: './assets/tarot-arms-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-arms.webp` };
-  if (n.includes('有氧')) return { cn: '有氧', en: 'CARDIO', label: '有氧训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
-  const fallbacks = [
-    { video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: './assets/tarot-chest-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-chest.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: './assets/tarot-back-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-back.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: './assets/tarot-shoulder-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: './assets/tarot-arms-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-arms.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` }
-  ];
-  const pick = fallbacks[n.length % fallbacks.length];
-  return { cn: n, en: n.toUpperCase(), label: n, video: pick.video, sprite: pick.sprite, poster: pick.poster };
+  if (n.includes('有氧')) return { cn: '有氧', en: 'CARDIO', label: '有氧训练', video: COS_CARDIO_VIDEO, sprite: './assets/tarot-cardio-sprite.webp?v=51', poster: './assets/tarot-cardio.webp?v=51' };
+  const enSub = /^[a-zA-Z0-9\s\-]+$/.test(n) ? n.toUpperCase() : 'CUSTOM';
+  return { cn: n || '训练', en: enSub, label: n || '自定义训练', isCustomText: true, video: '', sprite: '', poster: '' };
 }
 
 function buildDialGeometry() {
@@ -2666,15 +2662,29 @@ function buildDialGeometry() {
     const meta = getDialSplitMeta(tpl);
     const deg = i * dialStepDeg;
     const bgStyle = meta.poster ? ` style="background-image: url('${meta.poster}')"` : '';
-
-    return `
-      <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
-        <div class="dial-sticker">
+    const charLen = Array.from(meta.cn).length;
+    const sizeCls = charLen <= 2 ? 'sz-lg' : charLen <= 4 ? 'sz-md' : 'sz-sm';
+    const innerHtml = meta.isCustomText
+      ? `
+          <div class="dial-medallion-wrap dial-medallion-text-card">
+            <div class="dial-text-ring"></div>
+            <div class="dial-text-kicker">CUSTOM</div>
+            <div class="dial-text-main ${sizeCls}">${escapeHtml(meta.cn)}</div>
+            <div class="dial-text-sub">训练日</div>
+          </div>
+        `
+      : `
           <div class="dial-medallion-wrap"${bgStyle}>
             <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="metadata"></video>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
             <canvas class="dial-medallion-canvas" width="320" height="320" data-sprite="${meta.sprite}"></canvas>
           </div>
+        `;
+
+    return `
+      <div class="dial-spoke" data-spoke-idx="${i}" data-sid="${escapeHtml(tpl.id)}" style="transform: rotate(${deg}deg)">
+        <div class="dial-sticker">
+          ${innerHtml}
         </div>
       </div>
     `;
@@ -2682,9 +2692,10 @@ function buildDialGeometry() {
 
   cachedPivotEl = document.getElementById('dialPivot');
   cachedSpokeEls = Array.from(spokesEl.querySelectorAll('.dial-spoke'));
-  cachedVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-canvas'));
-  cachedRealVideoEls = Array.from(spokesEl.querySelectorAll('.dial-medallion-video'));
+  cachedVideoEls = cachedSpokeEls.map((el) => el.querySelector('.dial-medallion-canvas'));
+  cachedRealVideoEls = cachedSpokeEls.map((el) => el.querySelector('.dial-medallion-video'));
   cachedRealVideoEls.forEach((v) => {
+    if (!v) return;
     v.muted = true;
     v.defaultMuted = true;
     const wrap = v.closest('.dial-medallion-wrap');
@@ -2754,7 +2765,7 @@ function unlockDialVideosOnGesture() {
   const activeIdx = getNearestSpokeIndex(wheelAngleDeg);
   for (let i = 0; i < cachedRealVideoEls.length; i++) {
     const v = cachedRealVideoEls[i];
-    if (i === activeIdx || v.dataset.unlocked === '1') continue;
+    if (!v || i === activeIdx || v.dataset.unlocked === '1') continue;
     v.muted = true;
     v.defaultMuted = true;
     try {
@@ -2778,9 +2789,9 @@ function setDialVideosSpinning(forcePlay = false) {
   for (let i = 0; i < cachedVideoEls.length; i++) {
     const cvs = cachedVideoEls[i];
     const v = cachedRealVideoEls[i];
-    const wrap = cvs.closest('.dial-medallion-wrap');
+    const wrap = cvs ? cvs.closest('.dial-medallion-wrap') : null;
     if (i !== activeIdx) {
-      cvs.classList.remove('is-active', 'is-anim-ready');
+      if (cvs) cvs.classList.remove('is-active', 'is-anim-ready');
       if (wrap) wrap.classList.remove('is-video-playing');
       if (v) {
         v.autoplay = false;
@@ -2860,7 +2871,7 @@ function getNearestSpokeIndex(angleDeg) {
 function updateSplashMissionText(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
   const cardio = getTodayCardioSummary();
-  const isCardioOnly = totalSets === 0 && (split.exercises.length === 0 || split.name.includes('有氧'));
+  const isCardioOnly = totalSets === 0 && (split.name || '').includes('有氧');
   const level = getTodayCarbLevel();
   const m = state.carbPlan.macros[level];
   const dialMeta = getDialSplitMeta(split);
