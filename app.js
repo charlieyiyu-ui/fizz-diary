@@ -2582,17 +2582,17 @@ const COS_ASSET_BASE = 'https://guangzhou-1323409431.cos.ap-guangzhou.myqcloud.c
 
 function getDialSplitMeta(tpl) {
   const n = tpl.name || '';
-  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: `${COS_ASSET_BASE}/tarot-chest-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-chest.webp` };
-  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: `${COS_ASSET_BASE}/tarot-back-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-back.webp` };
-  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: `${COS_ASSET_BASE}/tarot-shoulder-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` };
-  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: `${COS_ASSET_BASE}/tarot-legs-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
-  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: `${COS_ASSET_BASE}/tarot-arms-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-arms.webp` };
+  if (n.includes('胸')) return { cn: '胸部', en: 'CHEST', label: '胸训练', video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: './assets/tarot-chest-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-chest.webp` };
+  if (n.includes('背')) return { cn: '背部', en: 'BACK', label: '背训练', video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: './assets/tarot-back-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-back.webp` };
+  if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: './assets/tarot-shoulder-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` };
+  if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
+  if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: './assets/tarot-arms-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-arms.webp` };
   const fallbacks = [
-    { video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: `${COS_ASSET_BASE}/tarot-chest-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-chest.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: `${COS_ASSET_BASE}/tarot-back-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-back.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: `${COS_ASSET_BASE}/tarot-shoulder-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: `${COS_ASSET_BASE}/tarot-arms-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-arms.webp` },
-    { video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: `${COS_ASSET_BASE}/tarot-legs-sprite.webp`, poster: `${COS_ASSET_BASE}/tarot-legs.webp` }
+    { video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: './assets/tarot-chest-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-chest.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: './assets/tarot-back-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-back.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: './assets/tarot-shoulder-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: './assets/tarot-arms-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-arms.webp` },
+    { video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` }
   ];
   const pick = fallbacks[n.length % fallbacks.length];
   return { cn: n, en: n.toUpperCase(), label: n, video: pick.video, sprite: pick.sprite, poster: pick.poster };
@@ -2634,7 +2634,7 @@ function buildDialGeometry() {
           <div class="dial-medallion-wrap"${bgStyle}>
             <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="metadata"></video>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
-            <canvas class="dial-medallion-canvas" width="180" height="180" data-sprite="${meta.sprite}"></canvas>
+            <canvas class="dial-medallion-canvas" width="320" height="320" data-sprite="${meta.sprite}"></canvas>
           </div>
         </div>
       </div>
@@ -2683,9 +2683,9 @@ function stopDialSpriteLoop() {
 function drawDialSpriteFrame(canvas, img, frameIdx) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const cols = 5;
-  const tile = 180;
-  const f = frameIdx % 25;
+  const cols = 6;
+  const tile = 320;
+  const f = frameIdx % 36;
   const sx = (f % cols) * tile;
   const sy = Math.floor(f / cols) * tile;
   ctx.clearRect(0, 0, tile, tile);
@@ -2794,9 +2794,9 @@ function setDialVideosSpinning(forcePlay = false) {
           stopDialSpriteLoop();
           return;
         }
-        dialSpriteFrame = (dialSpriteFrame + 1) % 25;
+        dialSpriteFrame = (dialSpriteFrame + 1) % 36;
         drawDialSpriteFrame(activeCanvas, img, dialSpriteFrame);
-      }, 115);
+      }, 95);
     });
   }
 }
