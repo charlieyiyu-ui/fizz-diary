@@ -701,12 +701,26 @@ function getCollectedStampSvg() {
   `;
 }
 
+function getTodayCardioSummary(dateKey = toLocalDateKey()) {
+  const logs = Array.isArray(state.cardioLogs) ? state.cardioLogs.filter((l) => l && l.dateKey === dateKey) : [];
+  const totalKcal = logs.reduce((acc, l) => acc + (Number(l.kcal) || 0), 0);
+  const totalMin = logs.reduce((acc, l) => acc + (Number(l.minutes) || 0), 0);
+  return { logs, totalKcal, totalMin };
+}
+
 function renderTodayHero(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
+  const cardio = getTodayCardioSummary();
+  const isCardioOnly = totalSets === 0 && (split.exercises.length === 0 || split.name.includes('有氧'));
+  const hasCardio = cardio.logs.length > 0;
   const parts = Array.from(new Set(split.exercises.map((e) => e.bodyPart)));
-  const ratio = totalSets > 0 ? doneSets / totalSets : 0;
-  const isComplete = totalSets > 0 && doneSets === totalSets;
+  const ratio = totalSets > 0 ? doneSets / totalSets : (hasCardio ? 1 : 0);
+  const isComplete = totalSets > 0 ? doneSets === totalSets : hasCardio;
   const partsKey = parts.join(',');
+  const heroBigText = isCardioOnly ? `${cardio.totalKcal} kcal` : `${doneSets}/${totalSets}`;
+  const heroUnitText = isCardioOnly
+    ? (hasCardio ? `有氧 ${cardio.logs.length} 项 · ${cardio.totalMin} 分钟 · ${cardio.totalKcal} kcal` : '未记有氧 · 在下方「有氧记录」点记有氧')
+    : (hasCardio ? `动作 ${split.exercises.length} · 容量 ${volume} kg · 有氧 ${cardio.totalKcal} kcal` : `动作 ${split.exercises.length} · 容量 ${volume} kg`);
   const card = document.getElementById('todayHeroCard');
 
   if (card.dataset.splitId !== split.id || !document.getElementById('heroDotBig')) {
@@ -716,8 +730,8 @@ function renderTodayHero(split) {
         <span class="hero-kicker">今日 · ${escapeHtml(split.name)}训练</span>
         <div class="hero-body-mini" id="heroBodyMini" data-parts="${escapeHtml(partsKey)}">${renderBodyMapSvg(parts, ratio, isComplete)}</div>
       </div>
-      <div class="hero-dot-big dot-num" id="heroDotBig">${doneSets}/${totalSets}</div>
-      <div class="hero-unit" id="heroUnitText">动作 ${split.exercises.length} · 容量 ${volume} kg</div>
+      <div class="hero-dot-big dot-num" id="heroDotBig">${heroBigText}</div>
+      <div class="hero-unit" id="heroUnitText">${heroUnitText}</div>
       <div class="collected-stamp ${isComplete ? 'stamped' : ''}" id="todayCollectedStamp">${getCollectedStampSvg()}</div>
       <svg class="hero-wave-svg" viewBox="0 0 300 44" preserveAspectRatio="none">
         <path d="M 10 38 Q 75 6 140 38" fill="none" stroke="rgba(20,20,20,0.3)" stroke-width="1.4" stroke-dasharray="2 4.5"/>
@@ -733,8 +747,8 @@ function renderTodayHero(split) {
     return;
   }
 
-  document.getElementById('heroDotBig').textContent = `${doneSets}/${totalSets}`;
-  document.getElementById('heroUnitText').textContent = `动作 ${split.exercises.length} · 容量 ${volume} kg`;
+  document.getElementById('heroDotBig').textContent = heroBigText;
+  document.getElementById('heroUnitText').textContent = heroUnitText;
   const bodyMini = document.getElementById('heroBodyMini');
   if (bodyMini) {
     if (bodyMini.dataset.parts !== partsKey) {
@@ -1217,6 +1231,7 @@ function renderBodyWeightCard() {
     });
     saveState();
     renderBodyWeightCard();
+    renderTodayHero(getActiveSplit());
     showToast(`已记录 ${typeObj.name} ${cardioMinutes} 分钟 · 约 ${loggedKcal} kcal`);
   });
 
@@ -1226,6 +1241,7 @@ function renderBodyWeightCard() {
       state.cardioLogs = state.cardioLogs.filter((l) => l.id !== id);
       saveState();
       renderBodyWeightCard();
+      renderTodayHero(getActiveSplit());
     });
   });
 }
@@ -1874,17 +1890,28 @@ function renderStatsView() {
         })
         .join('');
 
+      const cardioItems = Array.isArray(h.cardioItems) ? h.cardioItems : [];
+      const cardioLine = cardioItems.length
+        ? `<div class="history-ex"><strong>有氧记录</strong>：${cardioItems
+            .map((c) => `${escapeHtml(c.name)} ${c.minutes}分钟 (${escapeHtml(String(c.param))}${escapeHtml(c.unit || '')}) · ${c.kcal}kcal`)
+            .join(' · ')}</div>`
+        : '';
+
       const bwText = h.bodyWeight ? ` · 体重 ${escapeHtml(h.bodyWeight)}kg` : '';
+      const metaSummary = h.volume > 0 || !h.cardioKcal
+        ? `容量 ${h.volume} kg${h.cardioKcal ? ` · 有氧 ${h.cardioKcal} kcal` : ''}`
+        : `有氧 ${h.cardioMinutes || 0} 分钟 · 消耗 ${h.cardioKcal} kcal`;
       return `
         <div class="history-card">
           <div class="history-top">
             <div>
               <div class="history-title">${escapeHtml(h.splitName)}</div>
-              <div class="history-meta">${escapeHtml(h.dateLabel)} · 容量 ${h.volume} kg${bwText}</div>
+              <div class="history-meta">${escapeHtml(h.dateLabel)} · ${metaSummary}${bwText}</div>
             </div>
             <button class="mini-btn" onclick="deleteHistory(${idx})">删除</button>
           </div>
           ${exLines}
+          ${cardioLine}
         </div>
       `;
     })
@@ -1980,14 +2007,16 @@ document.getElementById('btnStopRest').addEventListener('click', stopRestTimer);
 document.getElementById('btnSaveSession').addEventListener('click', () => {
   const split = getActiveSplit();
   const { doneSets, volume } = calcVolume(split);
-  if (doneSets === 0) {
-    showToast('请先至少勾选完成 1 组再保存');
+  const todayKey = toLocalDateKey();
+  const cardio = getTodayCardioSummary(todayKey);
+
+  if (doneSets === 0 && cardio.logs.length === 0) {
+    showToast(split.exercises.length === 0 ? '请先添加动作或点「记有氧」后再保存' : '请先至少勾选完成 1 组或记录有氧再保存');
     return;
   }
 
   const bwInput = document.getElementById('inputBodyWeight');
   const bw = bwInput ? bwInput.value.trim() : '';
-  const todayKey = toLocalDateKey();
   if (bw && !isNaN(parseFloat(bw))) {
     upsertBodyWeight(todayKey, bw);
   }
@@ -1999,6 +2028,15 @@ document.getElementById('btnSaveSession').addEventListener('click', () => {
     splitName: split.name,
     volume,
     bodyWeight: bw,
+    cardioKcal: cardio.totalKcal,
+    cardioMinutes: cardio.totalMin,
+    cardioItems: cardio.logs.map((l) => ({
+      name: l.name,
+      minutes: l.minutes,
+      param: l.param,
+      unit: l.unit,
+      kcal: l.kcal
+    })),
     exercises: JSON.parse(JSON.stringify(split.exercises))
   });
 
@@ -2008,7 +2046,7 @@ document.getElementById('btnSaveSession').addEventListener('click', () => {
 
   saveState();
   stopRestTimer();
-  showToast('训练已保存，本周打卡 +1！');
+  showToast(doneSets === 0 ? `有氧训练已保存（${cardio.totalKcal} kcal），本周打卡 +1！` : '训练已保存，本周打卡 +1！');
   render();
 });
 
@@ -2587,6 +2625,7 @@ function getDialSplitMeta(tpl) {
   if (n.includes('肩')) return { cn: '肩部', en: 'SHOULDER', label: '肩训练', video: `${COS_ASSET_BASE}/tarot-shoulder.mp4`, sprite: './assets/tarot-shoulder-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-shoulder.webp` };
   if (n.includes('腿')) return { cn: '腿部', en: 'LEGS', label: '腿训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
   if (n.includes('臂')) return { cn: '手臂', en: 'ARMS', label: '手臂训练', video: `${COS_ASSET_BASE}/tarot-arms.mp4`, sprite: './assets/tarot-arms-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-arms.webp` };
+  if (n.includes('有氧')) return { cn: '有氧', en: 'CARDIO', label: '有氧训练', video: `${COS_ASSET_BASE}/tarot-legs.mp4`, sprite: './assets/tarot-legs-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-legs.webp` };
   const fallbacks = [
     { video: `${COS_ASSET_BASE}/tarot-chest.mp4`, sprite: './assets/tarot-chest-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-chest.webp` },
     { video: `${COS_ASSET_BASE}/tarot-back.mp4`, sprite: './assets/tarot-back-sprite.webp?v=49', poster: `${COS_ASSET_BASE}/tarot-back.webp` },
@@ -2820,6 +2859,8 @@ function getNearestSpokeIndex(angleDeg) {
 
 function updateSplashMissionText(split) {
   const { totalSets, doneSets, volume } = calcVolume(split);
+  const cardio = getTodayCardioSummary();
+  const isCardioOnly = totalSets === 0 && (split.exercises.length === 0 || split.name.includes('有氧'));
   const level = getTodayCarbLevel();
   const m = state.carbPlan.macros[level];
   const dialMeta = getDialSplitMeta(split);
@@ -2837,6 +2878,8 @@ function updateSplashMissionText(split) {
   if (titleEl) {
     if (doneSets > 0) {
       titleEl.textContent = `进行中 · 已练 ${doneSets} / ${totalSets} 组`;
+    } else if (isCardioOnly && cardio.logs.length > 0) {
+      titleEl.textContent = `今日已记有氧 ${cardio.logs.length} 项`;
     } else if (daysAgo === 0) {
       titleEl.textContent = `今天已练过${dialMeta.cn}`;
     } else if (daysAgo === 1) {
@@ -2849,14 +2892,22 @@ function updateSplashMissionText(split) {
   }
   if (metricEl) {
     if (doneSets > 0) metricEl.textContent = `${doneSets}/${totalSets}`;
+    else if (isCardioOnly && cardio.logs.length > 0) metricEl.textContent = `${cardio.totalKcal}`;
     else if (daysAgo === 0) metricEl.textContent = '今日';
     else if (daysAgo !== null) metricEl.textContent = `${daysAgo}d`;
+    else if (isCardioOnly) metricEl.textContent = '有氧';
     else metricEl.textContent = `${totalSets}组`;
   }
   if (subEl) {
-    subEl.textContent = doneSets > 0 && volume > 0
-      ? `共 ${split.exercises.length} 个动作 · 已推 ${volume} kg · 碳水目标 ${m.c} g`
-      : `共 ${split.exercises.length} 个动作 · ${totalSets} 组 · 碳水目标 ${m.c} g`;
+    if (isCardioOnly) {
+      subEl.textContent = cardio.logs.length > 0
+        ? `今日有氧 ${cardio.totalMin} 分钟 · ${cardio.totalKcal} kcal · 碳水目标 ${m.c} g`
+        : `纯有氧日 · 碳水目标 ${m.c} g`;
+    } else {
+      subEl.textContent = doneSets > 0 && volume > 0
+        ? `共 ${split.exercises.length} 个动作 · 已推 ${volume} kg · 碳水目标 ${m.c} g`
+        : `共 ${split.exercises.length} 个动作 · ${totalSets} 组 · 碳水目标 ${m.c} g`;
+    }
   }
   if (enterTextEl) {
     if (doneSets === 0) enterTextEl.textContent = `开始${dialMeta.cn}训练`;
