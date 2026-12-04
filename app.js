@@ -2675,7 +2675,7 @@ function buildDialGeometry() {
         `
       : `
           <div class="dial-medallion-wrap"${bgStyle}>
-            <video class="dial-medallion-video" src="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="metadata"></video>
+            <video class="dial-medallion-video" data-video="${meta.video}" poster="${meta.poster}" muted playsinline webkit-playsinline loop preload="none"></video>
             <img class="dial-medallion-poster" src="${meta.poster}" alt="${escapeHtml(meta.label)}" draggable="false" />
             <canvas class="dial-medallion-canvas" width="320" height="320" data-sprite="${meta.sprite}"></canvas>
           </div>
@@ -2808,6 +2808,9 @@ function setDialVideosSpinning(forcePlay = false) {
   // 1) 启动腾讯云 COS 原版 24fps 高清 MP4
   let liveVideoReady = false;
   if (activeVideo) {
+    if (!activeVideo.getAttribute('src') && activeVideo.dataset.video) {
+      activeVideo.src = activeVideo.dataset.video;
+    }
     activeVideo.muted = true;
     activeVideo.defaultMuted = true;
     activeVideo.autoplay = true;

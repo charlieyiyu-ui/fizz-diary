@@ -2231,7 +2231,7 @@ body.splash-active .app-shell {
   top: 0;
   width: 156px;
   margin-left: -78px;
-  transform: translate3d(-335px, -50%, 0);
+  transform: translate3d(-335px, -50%, 0) scale(0.74);
   display: flex;
   align-items: center;
   justify-content: center;

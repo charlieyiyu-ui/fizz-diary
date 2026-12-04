@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gym-log-v54';
+const CACHE_NAME = 'gym-log-v55';
 const ASSET_CACHE = 'gym-log-assets-v2';
 const SHELL_ASSETS = [
   './index.html',
-  './styles.css?v=54',
-  './app.js?v=54'
+  './styles.css?v=55',
+  './app.js?v=55'
 ];
 
 function isSameOriginStaticAsset(url) {
