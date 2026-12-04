@@ -2199,7 +2199,7 @@ body.splash-active .app-shell {
 
 .dial-readout-gun {
   position: absolute;
-  right: 272px;
+  left: 86px;
   top: 50%;
   display: block;
   width: 32px;
@@ -2222,13 +2222,20 @@ body.splash-active .app-shell {
   100% { transform: translate3d(0, -16%, 0) rotate(0deg); }
 }
 
+@media (min-width: 430px) {
+  .dial-readout-gun {
+    left: 112px;
+    width: 42px;
+  }
+}
+
 @media (max-width: 380px) {
   .dial-left-readout {
     left: 10px;
   }
   .dial-readout-gun {
+    left: 79px;
     width: 28px;
-    right: 270px;
   }
 }
 
