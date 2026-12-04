@@ -2957,6 +2957,12 @@ function updateDialVisuals() {
       state.activeSplitId = sid;
       pendingMainSync = true;
       updateSplashMissionText(getActiveSplit());
+      const gunEl = document.getElementById('dialPointerGun');
+      if (gunEl) {
+        gunEl.classList.remove('is-cocking');
+        void gunEl.offsetWidth;
+        gunEl.classList.add('is-cocking');
+      }
     }
   }
 }

@@ -2198,13 +2198,38 @@ body.splash-active .app-shell {
 }
 
 .dial-readout-gun {
+  position: absolute;
+  right: 272px;
+  top: 50%;
   display: block;
-  width: 34px;
+  width: 32px;
   height: auto;
-  flex-shrink: 0;
-  transform: translateY(4px);
+  z-index: 4;
+  pointer-events: none;
+  transform: translate3d(0, -16%, 0);
+  transform-origin: 22% 38%;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.dial-readout-gun.is-cocking {
+  animation: dialGunCock 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes dialGunCock {
+  0% { transform: translate3d(0, -16%, 0) rotate(0deg); }
+  36% { transform: translate3d(3px, -18%, 0) rotate(-5deg); }
+  100% { transform: translate3d(0, -16%, 0) rotate(0deg); }
+}
+
+@media (max-width: 380px) {
+  .dial-left-readout {
+    left: 10px;
+  }
+  .dial-readout-gun {
+    width: 28px;
+    right: 270px;
+  }
 }
 
 .dial-swipe-tip {
