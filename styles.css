@@ -2162,7 +2162,7 @@ body.splash-active .app-shell {
 
 .dial-left-readout {
   position: absolute;
-  left: 18px;
+  left: 14px;
   top: 50%;
   transform: translateY(calc(-100% + 8px));
   z-index: 4;
@@ -2189,19 +2189,22 @@ body.splash-active .app-shell {
   display: flex;
   align-items: center;
   height: 16px;
-  gap: 8px;
+  gap: 6px;
   font-family: 'BrandCaps', 'TrebuchetMS', sans-serif;
   font-size: 12px;
-  letter-spacing: 1.8px;
+  letter-spacing: 1.3px;
   color: #5A5247;
   white-space: nowrap;
 }
 
-.dial-readout-line {
-  display: inline-block;
-  width: 22px;
-  height: 2.5px;
-  background: #141414;
+.dial-readout-gun {
+  display: block;
+  width: 34px;
+  height: auto;
+  flex-shrink: 0;
+  transform: translateY(4px);
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .dial-swipe-tip {
